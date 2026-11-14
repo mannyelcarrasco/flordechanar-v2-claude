@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <link rel="stylesheet" href="/shared.css">
+    <script src="/testimonios-escuela-data.js"></script>
 
     <style>
         :root {
@@ -554,9 +555,10 @@
             }
 
             // Testimonials
+            const tCont = document.getElementById('testimoniosContainer');
+            const tGrid = document.getElementById('testimoniosGrid');
+
             if (testimonios.length > 0) {
-                const tCont = document.getElementById('testimoniosContainer');
-                const tGrid = document.getElementById('testimoniosGrid');
                 tCont.style.display = 'block';
                 tGrid.innerHTML = '';
                 testimonios.forEach(t => {
@@ -570,8 +572,105 @@
                         <h4 style="font-size:0.9rem; color:var(--color-secondary); font-weight:700;">— ${t.nombre}</h4>
                     </div>`;
                 });
+            } else if (window.TESTIMONIOS_ESTUDIANTES && window.TESTIMONIOS_ESTUDIANTES.length > 0) {
+                // Fallback inteligente: testimonios reales de estudiantes de la escuela según el programa
+                const titleLower = ((c.titulo || '') + ' ' + (c.categoria || '')).toLowerCase();
+                let matching = [];
+                if (titleLower.includes('masoterapia') || titleLower.includes('masaje') || titleLower.includes('mushuu')) {
+                    matching = window.TESTIMONIOS_ESTUDIANTES.filter(t => t.categoria === 'masoterapia');
+                } else if (titleLower.includes('emocional') || titleLower.includes('evolutiva') || titleLower.includes('tee')) {
+                    matching = window.TESTIMONIOS_ESTUDIANTES.filter(t => t.categoria === 'terapia_emocional');
+                } else if (titleLower.includes('reflexolog') || titleLower.includes('bach') || titleLower.includes('biomagnet')) {
+                    matching = window.TESTIMONIOS_ESTUDIANTES.filter(t => t.categoria === 'reflexologia_flores');
+                } else if (titleLower.includes('integral')) {
+                    matching = window.TESTIMONIOS_ESTUDIANTES.filter(t => t.categoria === 'terapeuta_integral');
+                }
+                
+                if (matching.length === 0) {
+                    matching = window.TESTIMONIOS_ESTUDIANTES.filter(t => t.destacado);
+                }
+                const itemsToDisplay = matching.slice(0, 3);
+                if (itemsToDisplay.length > 0) {
+                    tCont.style.display = 'block';
+                    tGrid.innerHTML = itemsToDisplay.map(t => {
+                        if (t.tipo === 'video_yt') {
+                            return `
+                                <div style="background:var(--color-white); border-radius:14px; overflow:hidden; box-shadow:0 4px 15px rgba(0,0,0,0.05); border:1px solid #F1F5F9; display:flex; flex-direction:column;">
+                                    <div style="position:relative; aspect-ratio:16/9; background:#0f172a; cursor:pointer;" onclick="openTewModal('yt', '${t.youtubeId}')">
+                                        <img src="${t.thumbnail}" alt="${t.autor}" style="width:100%; height:100%; object-fit:cover; display:block;">
+                                        <div style="position:absolute; inset:0; background:rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center;">
+                                            <div style="width:48px; height:48px; border-radius:50%; background:#687A61; color:#fff; display:flex; align-items:center; justify-content:center; font-size:1.3rem; padding-left:2px; box-shadow:0 6px 18px rgba(0,0,0,0.35);">
+                                                <i class="ph-fill ph-play"></i>
+                                            </div>
+                                        </div>
+                                        <span style="position:absolute; top:8px; left:8px; background:rgba(15,23,42,0.85); color:#fff; font-size:0.7rem; font-weight:700; padding:2px 7px; border-radius:4px;">
+                                            🎥 Testimonio en Video
+                                        </span>
+                                    </div>
+                                    <div style="padding:1.25rem; flex-grow:1; display:flex; flex-direction:column;">
+                                        <div style="font-size:0.75rem; color:#687A61; font-weight:700; margin-bottom:0.35rem; text-transform:uppercase;">${t.programa}</div>
+                                        <h4 style="font-size:0.95rem; color:var(--color-secondary); font-weight:700; margin-bottom:0.4rem;">${t.autor}</h4>
+                                        <p style="font-size:0.86rem; color:var(--color-text-light); line-height:1.5; margin-bottom:0.75rem; flex-grow:1;">"${t.descripcion}"</p>
+                                        <button type="button" onclick="openTewModal('yt', '${t.youtubeId}')" style="background:none; border:none; color:var(--color-primary); font-weight:700; font-size:0.84rem; cursor:pointer; padding:0; display:inline-flex; align-items:center; gap:0.3rem;">
+                                            Ver testimonio en video <i class="ph ph-arrow-right"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        } else if (t.tipo === 'video_mp4') {
+                            return `
+                                <div style="background:var(--color-white); border-radius:14px; overflow:hidden; box-shadow:0 4px 15px rgba(0,0,0,0.05); border:1px solid #F1F5F9; display:flex; flex-direction:column;">
+                                    <div style="position:relative; aspect-ratio:16/9; background:#1b261e; cursor:pointer;" onclick="openTewModal('mp4', '${t.videoUrl}')">
+                                        <video src="${t.videoUrl}#t=0.5" preload="metadata" style="width:100%; height:100%; object-fit:cover; display:block; opacity:0.8;"></video>
+                                        <div style="position:absolute; inset:0; background:rgba(0,0,0,0.25); display:flex; align-items:center; justify-content:center;">
+                                            <div style="width:48px; height:48px; border-radius:50%; background:#687A61; color:#fff; display:flex; align-items:center; justify-content:center; font-size:1.3rem; padding-left:2px; box-shadow:0 6px 18px rgba(0,0,0,0.35);">
+                                                <i class="ph-fill ph-play"></i>
+                                            </div>
+                                        </div>
+                                        <span style="position:absolute; top:8px; left:8px; background:rgba(82,99,76,0.9); color:#fff; font-size:0.7rem; font-weight:700; padding:2px 7px; border-radius:4px;">
+                                            🎥 Video de Egresada
+                                        </span>
+                                    </div>
+                                    <div style="padding:1.25rem; flex-grow:1; display:flex; flex-direction:column;">
+                                        <div style="font-size:0.75rem; color:#687A61; font-weight:700; margin-bottom:0.35rem; text-transform:uppercase;">${t.programa}</div>
+                                        <h4 style="font-size:0.95rem; color:var(--color-secondary); font-weight:700; margin-bottom:0.4rem;">${t.autor}</h4>
+                                        <p style="font-size:0.86rem; color:var(--color-text-light); line-height:1.5; margin-bottom:0.75rem; flex-grow:1;">"${t.descripcion}"</p>
+                                        <button type="button" onclick="openTewModal('mp4', '${t.videoUrl}')" style="background:none; border:none; color:var(--color-primary); font-weight:700; font-size:0.84rem; cursor:pointer; padding:0; display:inline-flex; align-items:center; gap:0.3rem;">
+                                            Ver video <i class="ph ph-play-circle"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        } else {
+                            return `
+                                <div style="background:var(--color-white); padding:1.5rem; border-radius:14px; box-shadow:0 4px 15px rgba(0,0,0,0.05); border:1px solid #F1F5F9; display:flex; flex-direction:column;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.8rem;">
+                                        <div style="display:flex; gap:0.2rem; font-size:1rem; color:#F59E0B;">★★★★★</div>
+                                        <span style="background:#ECFDF5; color:#047857; font-size:0.72rem; font-weight:700; padding:2px 8px; border-radius:99px;">
+                                            <i class="ph ph-seal-check"></i> Egresada
+                                        </span>
+                                    </div>
+                                    <p style="font-size:0.92rem; color:var(--color-text-main); font-style:italic; margin-bottom:1.2rem; line-height:1.6; flex-grow:1;">
+                                        "${t.comentario}"
+                                    </p>
+                                    <div style="display:flex; align-items:center; gap:0.6rem; border-top:1px solid #F1F5F9; padding-top:0.85rem;">
+                                        <div style="width:32px; height:32px; border-radius:50%; background:#687A61; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.82rem;">
+                                            ${t.avatar || t.autor.charAt(0)}
+                                        </div>
+                                        <div>
+                                            <h4 style="font-size:0.88rem; color:var(--color-secondary); font-weight:700; margin:0;">${t.autor}</h4>
+                                            <div style="font-size:0.74rem; color:var(--color-text-light);">${t.programa} • ${t.sede}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                    }).join('');
+                } else {
+                    tCont.style.display = 'none';
+                }
             } else {
-                document.getElementById('testimoniosContainer').style.display = 'none';
+                tCont.style.display = 'none';
             }
 
             // Buy Box (Soporta los 3 modos: 'pago', 'formulario', 'ambos')

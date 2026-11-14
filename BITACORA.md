@@ -1,10 +1,31 @@
 # 📋 Bitácora del Proyecto — Flor de Chañar v2
 **Repositorio:** [mannyelcarrasco/flordechanar-v2-claude](https://github.com/mannyelcarrasco/flordechanar-v2-claude)  
-**Última actualización:** 2026-11-04
+**Última actualización:** 2026-11-13
 
 ---
 
 ## ✅ Avances completados
+
+### 🎓 Integración de Testimonios Multimedia de Estudiantes en Escuela y Cursos (`public/testimonios-escuela-data.js`, `public/escuela.html`, `public/detalle.html`) (NUEVO)
+- [x] **Extracción y Curaduría de Testimonios de Estudiantes:**
+  - Se rescataron y estructuraron los testimonios de estudiantes desde la web oficial (`web1.flordechanar.cl/testimonios/`):
+    * **15 Videos de YouTube:** Entrevistas y testimonios de estudiantes y egresados de *Terapeuta Integral* (Fany Cruz, María Ester, etc.), *Masoterapia Profesional* (alumnas sede Calama y San Pedro), *Terapia Emocional Evolutiva (T.E.E.)* (Carlos), *Reflexología Holística y Flores de Bach*, e institucionales.
+    * **4 Videos Institucionales Directos (MP4):** Testimonios en alta definición de Katherine M., Sra. Nidia, testimonio original y opinión estudiantil EyCT.
+    * **Reseñas Escritas de Egresadas:** Opiniones verificadas de Feña Loica (San Pedro de Atacama 2018), Leticia (San Pedro de Atacama 2016) y Paola Miranda (Calama 2017).
+- [x] **Módulo de Datos Centralizado y Reutilizable (`public/testimonios-escuela-data.js`):**
+  - Estructuración de datos con categorías temáticas (`masoterapia`, `terapeuta_integral`, `terapia_emocional`, `reflexologia_flores`, `institucional`), tipo de medio (`video_yt`, `video_mp4`, `texto`), autor, sede, programa y calificación.
+  - Implementación de la función `renderTestimoniosEscuelaWidget(containerId, options)` que inyecta dinámicamente un panel con:
+    * **Trust Badge de Autoridad:** Insignia destacada con métricas clave (*15+ años de trayectoria*, *1.200+ terapeutas formados*, *100% práctica clínica real*).
+    * **Pestañas de Filtro Interactivas:** Filtros rápidos por programa formativo (*Todos*, *Masoterapia*, *Terapeuta Integral*, *Terapia Emocional*, *Reflexología & Flores de Bach*, *Solo Videos*, *Reseñas Escritas*).
+    * **Tarjetas Multimedia con Lazy Loading:** Portadas optimizadas con botón de Play interactivo que evita la sobrecarga de iframes simultáneos y optimiza la velocidad de carga (*Core Web Vitals*).
+    * **Reproductor Modal de Video:** Ventana emergente flotante responsiva con soporte para reproducción fluida de YouTube y MP4 en cualquier dispositivo.
+- [x] **Integración en la Vista de Escuela (`public/escuela.html`):**
+  - **Selector Superior de Vistas:** Nueva pestaña interactiva `[🎓 Testimonios de Estudiantes]` junto a *Catálogo de Cursos* y *Calendario de Inicios*.
+  - **Acceso en Hero y Sidebar:** Botón destacado en la cabecera principal y enlace directo en el menú lateral con insignia amarilla *Videos*.
+  - **Banner de Conversión:** Banner ubicado al pie del catálogo que invita a los prospectos a conocer las experiencias de los alumnos.
+  - **Soporte de Navegación por Hash:** Carga instantánea al ingresar directamente mediante URL con ancla `#testimonios` (ej. `flordechanar.cl/escuela.html#testimonios`).
+- [x] **Integración y Fallback Inteligente en Fichas de Curso (`public/detalle.html`):**
+  - Si un curso no posee testimonios individuales en su base de datos (`ventas_meta.testimonios`), el sistema ahora busca y despliega automáticamente hasta 3 testimonios afines según el programa (Masoterapia, T.E.E., Reflexología o Integral), garantizando prueba social de alta conversión en todas las URLs limpias (`/curso/:slug`).
 
 ### 🔗 Sincronización Automática de Banners con Open Graph / WhatsApp (`server.js`, `public/admin.html`, `public/metodo-mushuu/`, `public/TerapiaEmocionalEvolutiva/`) (NUEVO)
 - [x] **Diagnóstico de Previsualización en WhatsApp:**
