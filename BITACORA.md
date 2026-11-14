@@ -1,12 +1,53 @@
 # 📋 Bitácora del Proyecto — Flor de Chañar v2
 **Repositorio:** [mannyelcarrasco/flordechanar-v2-claude](https://github.com/mannyelcarrasco/flordechanar-v2-claude)  
-**Última actualización:** 2026-11-13
+**Última actualización:** 2026-11-14
 
 ---
 
 ## ✅ Avances completados
 
-### 🎓 Integración de Testimonios Multimedia de Estudiantes en Escuela y Cursos (`public/testimonios-escuela-data.js`, `public/escuela.html`, `public/detalle.html`) (NUEVO)
+### 🧲 Creación de la Landing Page Oficial y Registro de Formación de Biomagnetismo Médico Calama (`public/biomagnetismo-medico/`, `server.js`, `public/escuela.html`, `public/admin.html`, `public/curso-crear.html`, `.htaccess`) (NUEVO)
+- [x] **Extracción de Contenidos y Activos desde el PDF Oficial:**
+  - Se procesó íntegramente el documento oficial *"PROGRAMA DE FORMACIÓN BIOMAGNETISMO MÉDICO - Calama · Presencial"*:
+    * **Docente:** Ivonne Chihuailaf (Terapeuta Integral).
+    * **Fechas:** Del 26 al 30 de noviembre de 2026.
+    * **Horario:** 16:00 a 19:00 horas (15 horas cronológicas intensivas en 5 días).
+    * **Sede:** Calama (Cobija #2019).
+    * **Metodología:** Enseñanza personalizada con cupo máximo de 6 participantes.
+    * **Valores:** Arancel del Curso: $240.000 CLP | Matrícula de reserva: $20.000 CLP.
+    * **Contacto directo:** WhatsApp +56 9 3422 5467 | contacto@flordechanar.cl.
+    * **Fundamentos bioenergéticos:** Terapia descubierta en 1988 por el Dr. Isaac Goiz para restaurar el pH (homeostasis) y neutralizar patógenos (virus, bacterias, hongos, parásitos), estimulando la autocuración (100% no invasiva e indolora).
+    * **Beneficios físicos y psicoemocionales:** Alivio de sintomatología física, reducción de procesos inflamatorios, fortalecimiento inmune, depuración celular, equilibrio neuroquímico, reducción de estrés y ansiedad, mayor claridad mental y armonización bioenergética integral.
+  - Se extrajo la portada original en alta definición del PDF y se normalizó en:
+    * `public/biomagnetismo-medico/img/hero.jpg`
+    * `public/img/cursos/biomagnetismo-medico-calama.jpg`
+    * `public/uploads/biomagnetismo-medico-calama.jpg`
+  - Se alojó el PDF oficial descargable en `public/uploads/programa-biomagnetismo-calama.pdf`.
+- [x] **Desarrollo de la Landing Page de Alta Conversión (`public/biomagnetismo-medico/index.html`):**
+  - Estructura moderna orientada a la conversión y experiencia del estudiante:
+    * **Hero Header:** Con insignias dinámicas, titular magnético, métricas destacadas (15 hrs intensivas, 5 días, solo 6 cupos, imanes de alta intensidad), badges de sede Calama e inversión con botón de reserva directa por WhatsApp.
+    * **Sección de Fundamentos y Mecanismo de Acción:** Explicación científica y holística del equilibrio del pH, polaridad de imanes y homeostasis tisular.
+    * **Malla de Beneficios Dual:** Grilla interactiva comparativa de Beneficios Físicos y Beneficios Psicoemocionales.
+    * **Ficha Técnica del Programa:** Fechas (26 al 30 de noviembre de 2026), horarios (16:00 a 19:00 hrs), lugar (Cobija #2019, Calama), certificación y modalidad presencial.
+    * **Perfil de la Docente:** Tarjeta de presentación de Ivonne Chihuailaf como Terapeuta Integral y facilitadora clínica.
+    * **Card de Inversión y Medios de Pago:** Desglose transparente de $240.000 CLP + Matrícula de reserva $20.000 CLP, botón directo a WhatsApp con mensaje precargado.
+    * **Banner de Descarga de Dossier en PDF:** Acceso con un clic a `programa-biomagnetismo-calama.pdf`.
+    * **Widget de Testimonios Multimedia:** Conexión con `testimonios-escuela-data.js` para ofrecer prueba social auténtica de alumnas y egresadas.
+    * **Acordeón de Preguntas Frecuentes (FAQ):** 6 preguntas clave (requisitos previos, entrega de imanes, certificación, ubicación, cupos y facilidades de pago).
+    * **Botonera Flotante de WhatsApp:** Acceso rápido para consultas inmediatas.
+- [x] **Enrutamiento, Base de Datos y Redirecciones (`server.js`, `.htaccess`):**
+  - Servido estático y dinámico para URLs amigables `/biomagnetismo-medico`, `/biomagnetismo-medico/`, `/biomagnetismo`, `/biomagnetismo/`.
+  - Inserción y sincronización automática en tabla `paginas` de MySQL durante `initDB()`.
+  - Auto-siembra (seeding) de la formación en la tabla `cursos` (`slug: 'biomagnetismo-medico-calama'`) con fechas de clases (2026-11-26 a 2026-11-30), cupos (6), sede, precios y vinculación a la landing.
+  - Inclusión en el generador dinámico de Sitemap XML (`/sitemap.xml`) con prioridad 0.85.
+  - Reglas de reescritura en `.htaccess` para `/biomagnetismo` y `/biomagnetismo/`.
+- [x] **Integración en Escuela, Calendario y Panel de Administración (`public/escuela.html`, `public/admin.html`, `public/curso-crear.html`):**
+  - **Catálogo de Escuela (`public/escuela.html`):** Tarjeta destacada con insignia presencial, sede Calama, fechas y enlace directo a la landing.
+  - **Calendario Público de Inicios (`public/escuela.html#calendario`):** Integración garantizada en la agenda y vista mensual para noviembre de 2026 en la sede de Calama.
+  - **Panel de Administración (`public/admin.html`):** Nueva opción en `#modalVincularLanding` (`🧲 Biomagnetismo (/biomagnetismo-medico/)`) e insignia visual en el listado de cursos.
+  - **Formulario de Creación/Edición de Cursos (`public/curso-crear.html`):** Nueva tarjeta interactiva en Sección 5 para seleccionar y previsualizar la landing de Biomagnetismo con un solo clic.
+
+### 🎓 Integración de Testimonios Multimedia de Estudiantes en Escuela y Cursos (`public/testimonios-escuela-data.js`, `public/escuela.html`, `public/detalle.html`)
 - [x] **Extracción y Curaduría de Testimonios de Estudiantes:**
   - Se rescataron y estructuraron los testimonios de estudiantes desde la web oficial (`web1.flordechanar.cl/testimonios/`):
     * **15 Videos de YouTube:** Entrevistas y testimonios de estudiantes y egresados de *Terapeuta Integral* (Fany Cruz, María Ester, etc.), *Masoterapia Profesional* (alumnas sede Calama y San Pedro), *Terapia Emocional Evolutiva (T.E.E.)* (Carlos), *Reflexología Holística y Flores de Bach*, e institucionales.

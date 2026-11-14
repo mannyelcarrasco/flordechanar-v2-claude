@@ -778,7 +778,26 @@
                         </div>
                     </div>
 
-                    <!-- Opción 3: Estándar Escuela -->
+                    <!-- Opción 3: Biomagnetismo Médico -->
+                    <div class="landing-card-opt" id="optLandingBio" onclick="selectLandingOption('/biomagnetismo-medico/')" style="background:#fff; border:2px solid #E2E8F0; border-radius:10px; padding:0.9rem; cursor:pointer; transition:all .2s; position:relative;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.35rem;">
+                            <span style="font-weight:700; font-size:0.88rem; color:#1E293B;">🧲 Biomagnetismo Médico</span>
+                            <span class="badge" style="background:#EDE9FE; color:#6B21A8; font-size:0.65rem; font-weight:700; padding:2px 6px; border-radius:4px;">OFICIAL</span>
+                        </div>
+                        <div style="font-size:0.74rem; color:#64748B; line-height:1.35; margin-bottom:0.75rem;">
+                            Landing de alta conversión para Biomagnetismo Médico (imanes de alta intensidad, pH, homeostasis, cupos reducidos).
+                        </div>
+                        <div style="display:flex; gap:0.35rem; align-items:center; border-top:1px solid #F1F5F9; padding-top:0.5rem;">
+                            <a href="/biomagnetismo-medico/" target="_blank" onclick="event.stopPropagation()" class="btn bo btn-sm" style="flex:1; font-size:0.72rem; padding:0.25rem 0.4rem; justify-content:center; color:#0284C7;">
+                                <i class="ph ph-eye"></i> Ver
+                            </a>
+                            <a href="admin.html?tab=paginas&edit=biomagnetismo-medico" target="_blank" onclick="event.stopPropagation()" class="btn bo btn-sm" style="flex:1; font-size:0.72rem; padding:0.25rem 0.4rem; justify-content:center; color:#7C3AED; background:#FAF5FF;">
+                                <i class="ph ph-pencil"></i> Editar
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Opción 4: Estándar Escuela -->
                     <div class="landing-card-opt" id="optLandingStandard" onclick="selectLandingOption('')" style="background:#fff; border:2px solid #E2E8F0; border-radius:10px; padding:0.9rem; cursor:pointer; transition:all .2s; position:relative;">
                         <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.35rem;">
                             <span style="font-weight:700; font-size:0.88rem; color:#1E293B;">📄 Estándar Escuela</span>
@@ -2413,7 +2432,7 @@ function selectLandingOption(val) {
     if (!input) return;
 
     if (val === 'custom') {
-        if (input.value === '/metodo-mushuu/' || input.value === '/TerapiaEmocionalEvolutiva/') {
+        if (input.value === '/metodo-mushuu/' || input.value === '/TerapiaEmocionalEvolutiva/' || input.value === '/biomagnetismo-medico/') {
             input.value = '';
         }
         input.focus();
@@ -2434,10 +2453,11 @@ function updateLandingCardsHighlight() {
 
     const cardMushuu = document.getElementById('optLandingMushuu');
     const cardTee = document.getElementById('optLandingTee');
+    const cardBio = document.getElementById('optLandingBio');
     const cardStd = document.getElementById('optLandingStandard');
     const cardCust = document.getElementById('optLandingCustom');
 
-    [cardMushuu, cardTee, cardStd, cardCust].forEach(c => {
+    [cardMushuu, cardTee, cardBio, cardStd, cardCust].forEach(c => {
         if (c) {
             c.style.borderColor = '#E2E8F0';
             c.style.boxShadow = 'none';
@@ -2458,6 +2478,9 @@ function updateLandingCardsHighlight() {
     } else if (val === '/TerapiaEmocionalEvolutiva/' || val === '/TerapiaEmocionalEvolutiva' || val.includes('terapia-emocional') || val.includes('TerapiaEmocional')) {
         activeStyle(cardTee);
         if (ind) ind.textContent = '🌳 Terapia Emocional Evolutiva (/TerapiaEmocionalEvolutiva/)';
+    } else if (val === '/biomagnetismo-medico/' || val === '/biomagnetismo-medico' || val.includes('biomagnetismo')) {
+        activeStyle(cardBio);
+        if (ind) ind.textContent = '🧲 Biomagnetismo Médico (/biomagnetismo-medico/)';
     } else if (!val) {
         activeStyle(cardStd);
         const slug = document.getElementById('courseSlug')?.value.trim();

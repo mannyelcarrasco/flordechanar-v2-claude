@@ -55,6 +55,9 @@ app.use((req, res, next) => {
     if ((req.path.replace(/\/+$/, '').toLowerCase() === '/metodo-mushuu' || req.path.replace(/\/+$/, '').toLowerCase() === '/masoterapia') && !req.originalUrl.startsWith('/metodo-mushuu/')) {
         return res.redirect(301, '/metodo-mushuu/');
     }
+    if ((req.path.replace(/\/+$/, '').toLowerCase() === '/biomagnetismo-medico' || req.path.replace(/\/+$/, '').toLowerCase() === '/biomagnetismo') && !req.originalUrl.startsWith('/biomagnetismo-medico/')) {
+        return res.redirect(301, '/biomagnetismo-medico/');
+    }
     next();
 });
 
@@ -73,6 +76,16 @@ app.get(['/metodo-mushuu/', '/metodo-mushuu/index.html'], async (req, res, next)
     try {
         if (pool) {
             const [[page]] = await pool.query("SELECT contenido FROM paginas WHERE slug='metodo-mushuu' AND estado='publicado'");
+            if (page && page.contenido) return res.send(page.contenido);
+        }
+    } catch(e) {}
+    next();
+});
+
+app.get(['/biomagnetismo-medico/', '/biomagnetismo-medico/index.html'], async (req, res, next) => {
+    try {
+        if (pool) {
+            const [[page]] = await pool.query("SELECT contenido FROM paginas WHERE slug='biomagnetismo-medico' AND estado='publicado'");
             if (page && page.contenido) return res.send(page.contenido);
         }
     } catch(e) {}
@@ -826,6 +839,88 @@ async function initDB() {
                     'Aprende más de 200 técnicas de masaje con el Método Mushuu.',
                     '/metodo-mushuu/img/hero.jpg'
                 ]);
+            }
+
+            const bioPath = path.join(__dirname, 'public', 'biomagnetismo-medico', 'index.html');
+            if (fs.existsSync(bioPath)) {
+                const bioHtml = fs.readFileSync(bioPath, 'utf8');
+                await pool.query(`
+                    INSERT INTO paginas (titulo, slug, contenido, extracto, meta_desc, portada_url, estado, orden)
+                    VALUES (?, ?, ?, ?, ?, ?, 'publicado', 3)
+                    ON DUPLICATE KEY UPDATE
+                        titulo = VALUES(titulo),
+                        portada_url = VALUES(portada_url),
+                        extracto = VALUES(extracto)
+                `, [
+                    'Biomagnetismo Médico · Formación Presencial Calama',
+                    'biomagnetismo-medico',
+                    bioHtml,
+                    'Programa intensivo de Biomagnetismo Médico presencial en Calama. Del 26 al 30 de noviembre de 2026. Restaura el equilibrio del pH y estimula la autocuración.',
+                    'Curso intensivo de Biomagnetismo Médico en Calama. Del 26 al 30 de noviembre de 2026. Solo 6 cupos disponibles.',
+                    '/biomagnetismo-medico/img/hero.jpg'
+                ]);
+            }
+
+            // Auto-seed Curso de Biomagnetismo Médico si no existe
+            try {
+                const [bioCursos] = await pool.query("SELECT id FROM cursos WHERE slug = 'biomagnetismo-medico-calama' OR titulo LIKE '%Biomagnetismo%'");
+                if (!bioCursos.length) {
+                    const bioVentasMeta = {
+                        landing_personalizada_url: '/biomagnetismo-medico/',
+                        programa_pdf_url: '/uploads/programa-biomagnetismo-calama.pdf',
+                        programa_pdf_nombre: 'Programa Biomagnetismo Calama.pdf',
+                        programa_pdf_btn_text: 'Descargar Programa Completo (PDF)',
+                        matricula_config: {
+                            tiene_matricula: true,
+                            valor_matricula: 20000,
+                            cobra_matricula: true
+                        },
+                        funnel_config: {
+                            modo_inscripcion: 'formulario',
+                            texto_boton: 'Reservar Cupo por WhatsApp',
+                            whatsapp_numero: '+56934225467',
+                            whatsapp_mensaje: 'Hola Flor de Chañar, quiero reservar uno de los 6 cupos para el Curso de Biomagnetismo Médico en Calama.'
+                        }
+                    };
+                    const bioHorariosSedes = {
+                        sedes: [{
+                            nombre: 'Sede Calama (Cobija #2019)',
+                            horarios: [{ dias: '26 al 30 de Noviembre 2026', horas: '16:00 a 19:00 hrs' }]
+                        }]
+                    };
+                    await pool.query(`
+                        INSERT INTO cursos (
+                            titulo, slug, subtitulo, descripcion, precio, tiene_matricula, valor_matricula, cobra_matricula,
+                            portada_url, estado, modalidad, sede, categoria, nivel, duracion_total, dias_clase, horario_clase,
+                            fecha_inicio_clases, fecha_fin_clases, cupos, cupos_ocupados, certificacion, ventas_meta, horarios_sedes
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'publicado', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?)
+                    `, [
+                        'Biomagnetismo Médico · Edición Intensiva Presencial Calama',
+                        'biomagnetismo-medico-calama',
+                        'Restaura el equilibrio del pH y estimula la autocuración con imanes de alta intensidad. Formación personalizada con solo 6 cupos disponibles.',
+                        'El Biomagnetismo Médico es una terapia holística y natural respaldada por sólidos principios bioenergéticos descubierta por el Dr. Isaac Goiz. Aprende a aplicar imanes de alta intensidad para neutralizar ambientes patógenos y promover la homeostasis del organismo.',
+                        240000,
+                        1,
+                        20000,
+                        1,
+                        '/img/cursos/biomagnetismo-medico-calama.jpg',
+                        'Presencial',
+                        'Calama (Cobija #2019)',
+                        'Terapias Holísticas & Bioenergética',
+                        'Todos los niveles · Edición Intensiva',
+                        '5 Días (15 Horas Cronológicas)',
+                        'Del 26 al 30 de noviembre de 2026',
+                        '16:00 a 19:00 horas',
+                        '2026-11-26',
+                        '2026-11-30',
+                        6,
+                        JSON.stringify(bioVentasMeta),
+                        JSON.stringify(bioHorariosSedes)
+                    ]);
+                    console.log('✅ Curso de Biomagnetismo Médico auto-registrado en la base de datos.');
+                }
+            } catch (errBio) {
+                console.warn('Aviso verificando curso de biomagnetismo:', errBio.message);
             }
 
             // Auto-generar slugs amigables para cursos existentes que no tengan
@@ -4911,6 +5006,11 @@ app.get(['/metodo-mushuu', '/metodo-mushuu/', '/masoterapia'], (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'metodo-mushuu', 'index.html'));
 });
 
+// Landing Biomagnetismo Médico - Edición Presencial Calama
+app.get(['/biomagnetismo-medico', '/biomagnetismo-medico/', '/biomagnetismo', '/biomagnetismo/'], (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'biomagnetismo-medico', 'index.html'));
+});
+
 // Páginas CMS públicas — /p/:slug (con soporte para landings completas y plantillas)
 app.get('/p/:slug', async (req, res, next) => {
     try {
@@ -4930,6 +5030,8 @@ app.get('/p/:slug', async (req, res, next) => {
                         baseHref = '/TerapiaEmocionalEvolutiva/';
                     } else if (req.params.slug === 'metodo-mushuu' || lower.includes('método mushuu') || lower.includes('metodo mushuu')) {
                         baseHref = '/metodo-mushuu/';
+                    } else if (req.params.slug === 'biomagnetismo-medico' || lower.includes('biomagnetismo')) {
+                        baseHref = '/biomagnetismo-medico/';
                     } else if (lower.includes('diplomado-holistico')) {
                         baseHref = '/plantillas/diplomado-holistico/';
                     } else if (lower.includes('academia-terapias')) {
@@ -5137,6 +5239,7 @@ async function serveSitemap(req, res) {
             { loc: `${siteUrl}/terapias`, changefreq: 'daily', priority: '0.9' },
             { loc: `${siteUrl}/metodo-mushuu/`, changefreq: 'weekly', priority: '0.85' },
             { loc: `${siteUrl}/TerapiaEmocionalEvolutiva/`, changefreq: 'weekly', priority: '0.85' },
+            { loc: `${siteUrl}/biomagnetismo-medico/`, changefreq: 'weekly', priority: '0.85' },
             { loc: `${siteUrl}/login`, changefreq: 'monthly', priority: '0.3' }
         ];
 

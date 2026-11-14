@@ -1894,7 +1894,21 @@ ORDER BY u.user_registered;</pre>
                 </div>
             </label>
 
-            <!-- Opción 4: Otra / CMS -->
+            <!-- Opción 4: Biomagnetismo Médico -->
+            <label class="landing-radio-card" style="display:flex;gap:0.75rem;align-items:flex-start;padding:0.75rem;border:1.5px solid #E2E8F0;border-radius:10px;cursor:pointer;transition:all .15s">
+                <input type="radio" name="landingOptRadio" value="/biomagnetismo-medico/" onchange="onRadioLandingChange()" style="margin-top:3px">
+                <div style="flex:1">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span style="font-weight:700;font-size:0.85rem;color:#1E293B">🧲 Biomagnetismo (/biomagnetismo-medico/)</span>
+                        <span style="font-size:0.65rem;font-weight:700;background:#EDE9FE;color:#6B21A8;padding:1px 6px;border-radius:4px">PLANTILLA BIOMAGNETISMO</span>
+                    </div>
+                    <div style="font-size:0.74rem;color:#64748B;line-height:1.3;margin-top:2px">
+                        Landing especializada en Biomagnetismo Médico (imanes de alta intensidad, pH, homeostasis, cupos reducidos).
+                    </div>
+                </div>
+            </label>
+
+            <!-- Opción 5: Otra / CMS -->
             <label class="landing-radio-card" style="display:flex;gap:0.75rem;align-items:flex-start;padding:0.75rem;border:1.5px solid #E2E8F0;border-radius:10px;cursor:pointer;transition:all .15s">
                 <input type="radio" name="landingOptRadio" value="custom" onchange="onRadioLandingChange()" style="margin-top:3px">
                 <div style="flex:1">
@@ -4116,6 +4130,8 @@ async function renderAdminCourses() {
                 landingLabel = '🌸 Método Mushuu';
             } else if (landingUrl.includes('TerapiaEmocionalEvolutiva') || landingUrl.includes('terapia-emocional')) {
                 landingLabel = '🌳 Terapia Emocional';
+            } else if (landingUrl.includes('biomagnetismo')) {
+                landingLabel = '🧲 Biomagnetismo';
             } else if (isCustomLanding) {
                 landingLabel = '📄 ' + landingUrl;
             }
@@ -4236,6 +4252,10 @@ function abrirModalVincularLanding(id, titulo, landingUrl, slug) {
         if (customInput) customInput.value = '';
     } else if (normUrl.includes('TerapiaEmocionalEvolutiva') || normUrl.includes('terapia-emocional')) {
         radios.forEach(r => { r.checked = (r.value === '/TerapiaEmocionalEvolutiva/'); });
+        if (customBox) customBox.style.display = 'none';
+        if (customInput) customInput.value = '';
+    } else if (normUrl.includes('biomagnetismo')) {
+        radios.forEach(r => { r.checked = (r.value === '/biomagnetismo-medico/'); });
         if (customBox) customBox.style.display = 'none';
         if (customInput) customInput.value = '';
     } else {
