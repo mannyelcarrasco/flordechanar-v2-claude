@@ -6,6 +6,24 @@
 
 ## ✅ Avances completados
 
+### 💆 Portada Oficial y Persistencia Instantánea del Curso de Drenaje Linfático Método Mushuu (`server.js`, `public/curso-crear.html`, `public/admin.html`, `public/img/cursos/`) (NUEVO)
+- [x] **Alojamiento Fijo e Inmutable de la Portada en Repositorio:**
+  - Se incorporó la imagen oficial proporcionada por el usuario (*"CURSO DRENAJE LINFÁTICO MÉTODO MUSHUU - ACADEMIA DE MASAJES"*) en los activos estáticos del proyecto:
+    * `public/img/cursos/curso-drenaje-linfatico-mushuu.jpg`
+    * `public/img/cursos/drenaje-linfatico.jpg`
+    * `public/uploads/curso-drenaje-linfatico-mushuu.jpg`
+  - Al estar versionada directamente en Git, la portada ya no depende del almacenamiento efímero de Docker ni se pierde tras reinicios o nuevos despliegues en EasyPanel.
+- [x] **Auto-asignación Automática en Base de Datos (`server.js`):**
+  - Se añadió en `initDB()` una sentencia de vinculación que actualiza de forma automática el curso activo de Drenaje Linfático (`WHERE titulo LIKE '%Drenaje%' OR titulo LIKE '%Linfático%'`) asignándole la portada estática `/img/cursos/curso-drenaje-linfatico-mushuu.jpg`.
+- [x] **Nuevo Endpoint de Auto-Guardado Inmediato de Portada (`server.js`):**
+  - Se implementó `PATCH /api/cursos/:id/portada` para actualizar exclusivamente el campo `portada_url` de un curso en base de datos.
+- [x] **Sincronización y Auto-Guardado en Tiempo Real en Formulario (`public/curso-crear.html`):**
+  - **Auto-Guardado al Subir:** Al seleccionar o arrastrar una imagen en la edición de un curso, una vez completada la subida a `/api/upload`, el sistema invoca inmediatamente `PATCH /api/cursos/:id/portada`. La portada queda guardada en base de datos al instante, sin depender de que el usuario haga clic en un botón posterior.
+  - **Botón "Guardar Cambios":** Se incorporó un botón principal verde destacado (`💾 Guardar Cambios`) tanto en la cabecera superior como en la barra lateral, preservando el estado original del curso (`publicado`, `interno` o `borrador`).
+- [x] **Gestión Rápida de Portada en Panel de Administración (`public/admin.html`):**
+  - En el catálogo de cursos de `admin.html`, ahora se muestra la miniatura visual de cada portada.
+  - Al hacer clic sobre la miniatura con el ícono de cámara, se abre directamente el selector de archivos y se actualiza la portada en la base de datos en 2 clics con recarga en vivo.
+
 ### 🧲 Creación de la Landing Page Oficial y Registro de Formación de Biomagnetismo Médico Calama (`public/biomagnetismo-medico/`, `server.js`, `public/escuela.html`, `public/admin.html`, `public/curso-crear.html`, `.htaccess`) (NUEVO)
 - [x] **Extracción de Contenidos y Activos desde el PDF Oficial:**
   - Se procesó íntegramente el documento oficial *"PROGRAMA DE FORMACIÓN BIOMAGNETISMO MÉDICO - Calama · Presencial"*:

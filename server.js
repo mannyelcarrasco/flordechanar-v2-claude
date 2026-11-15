@@ -799,6 +799,18 @@ async function initDB() {
             console.warn('Aviso en migración de URLs de portadas:', migrErr.message);
         }
 
+        // Auto-asignación de portada oficial para Curso de Drenaje Linfático Método Mushuu
+        try {
+            await pool.query(`
+                UPDATE cursos 
+                SET portada_url = '/img/cursos/curso-drenaje-linfatico-mushuu.jpg' 
+                WHERE (titulo LIKE '%Drenaje%' OR titulo LIKE '%Linfático%' OR titulo LIKE '%Linfatico%')
+                  AND (portada_url IS NULL OR portada_url = '' OR portada_url LIKE '%unsplash%' OR portada_url LIKE '%4472777%' OR portada_url LIKE '%masoterapia%' OR portada_url NOT LIKE '%drenaje%')
+            `);
+        } catch (e) {
+            console.warn('Aviso portada Drenaje Linfático:', e.message);
+        }
+
         // Auto-seeding de las Landings Oficiales (T.E.E. y Método Mushuu) en la tabla 'paginas' para poder editarlas directamente en el admin
         try {
             const teePath = path.join(__dirname, 'public', 'TerapiaEmocionalEvolutiva', 'index.html');
@@ -993,13 +1005,14 @@ const upload = multer({
 });
 
 app.post('/api/upload', verifyToken, (req, res) => {
-    upload.single('file')(req, res, (err) => {
+    upload.any()(req, res, (err) => {
         if (err) return res.status(400).json({ error: err.message });
-        if (!req.file) return res.status(400).json({ error: 'No se recibió ningún archivo' });
+        const file = req.files && req.files.length ? req.files[0] : req.file;
+        if (!file) return res.status(400).json({ error: 'No se recibió ningún archivo' });
         try {
-            fs.chmodSync(req.file.path, 0o644);
+            fs.chmodSync(file.path, 0o644);
         } catch(e) {}
-        res.json({ url: '/uploads/' + req.file.filename });
+        res.json({ url: '/uploads/' + file.filename });
     });
 });
 
@@ -1655,6 +1668,20 @@ app.put('/api/cursos/:id', verifyToken, async (req, res) => {
     } catch (e) {
         console.error(e);
         res.status(500).json({ error: 'Error al actualizar curso' });
+    }
+});
+
+// PATCH /api/cursos/:id/portada — actualizar inmediatamente la portada del curso (auto-guardado)
+app.patch(['/api/cursos/:id/portada', '/api/cursos/:id/portada/'], verifyToken, async (req, res) => {
+    if (req.usuario.rol === 'estudiante') return res.status(403).json({ error: 'Permission denied' });
+    try {
+        const { portada_url } = req.body;
+        if (!portada_url) return res.status(400).json({ error: 'Falta portada_url' });
+        await pool.query('UPDATE cursos SET portada_url = ? WHERE id = ?', [portada_url, req.params.id]);
+        res.json({ success: true, portada_url });
+    } catch (e) {
+        console.error('Error actualizando portada de curso:', e);
+        res.status(500).json({ error: 'Error al actualizar portada' });
     }
 });
 

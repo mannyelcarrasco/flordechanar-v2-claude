@@ -162,6 +162,7 @@
     <div class="hdr-title">Crear Nuevo Curso</div>
     <div class="hdr-r">
         <button class="btn bo" id="deleteBtn" style="display:none; border-color: #EF4444; color: #EF4444;" onclick="deleteCourse()"><i class="ph ph-trash"></i> Eliminar</button>
+        <button class="btn bp" id="btnGuardarCambios" style="display:none; background:#16A34A; border-color:#16A34A; font-weight:700;" onclick="guardarCambiosCurso()"><i class="ph-bold ph-floppy-disk"></i> Guardar Cambios</button>
         <button class="btn bo" onclick="saveDraft()"><i class="ph ph-eye-slash"></i> Despublicar / Borrador</button>
         <button class="btn bp" style="background:#0f172a; border-color:#0f172a;" onclick="publishCourse('interno')"><i class="ph ph-lock-key"></i> Publicar Interno</button>
         <button class="btn bp" onclick="publishCourse('publicado')"><i class="ph ph-paper-plane-tilt"></i> Publicar Público</button>
@@ -1001,6 +1002,7 @@
                 <span id="courseStateBadge" style="display:inline-flex;align-items:center;gap:.35rem;background:#F1F5F9;color:#64748B;padding:.25rem .7rem;border-radius:var(--rf);font-size:.75rem;font-weight:700;margin-bottom:.75rem">
                     <i class="ph ph-pencil"></i> Borrador
                 </span>
+                <button class="btn" id="btnSidebarGuardarCambios" style="display:none;background:#16A34A;color:#fff;width:100%;justify-content:center;margin-bottom:.5rem;font-weight:700;" onclick="guardarCambiosCurso()"><i class="ph-bold ph-floppy-disk"></i> Guardar Cambios</button>
                 <button class="btn bp pub-btn" onclick="saveDraft()"><i class="ph ph-eye-slash"></i> Despublicar / Borrador</button>
                 <button class="btn" style="background:#0f172a;color:#fff;width:100%;justify-content:center;margin-bottom:.5rem;" onclick="publishCourse('interno')"><i class="ph ph-lock-key"></i> Publicar como Interno (Oculto)</button>
                 <button class="btn" style="background:var(--s);color:#fff;width:100%;justify-content:center;margin-bottom:.5rem;" onclick="publishCourse('publicado')"><i class="ph ph-paper-plane-tilt"></i> Publicar al Público</button>
@@ -1148,6 +1150,7 @@
 let currentMode = 'admin';
 let selectedProfId = null;
 let currentCourseId = null;
+let currentCourseEstado = 'publicado';
 let currentCoverUrl = null;
 let salasVirtualesData = [];
 
@@ -1621,15 +1624,34 @@ function applyDirectCoverUrl(url) {
     currentCoverUrl = clean;
     syncCoverUI(clean, false);
     updateChecklist();
+
+    if (currentCourseId) {
+        const token = localStorage.getItem('token');
+        fetch('/api/cursos/' + currentCourseId + '/portada', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ portada_url: clean })
+        }).then(() => showToast('✅ Portada guardada en el curso')).catch(() => {});
+    }
 }
 
 function removeCoverImage() {
     currentCoverUrl = null;
-    document.getElementById('coverInput').value = '';
+    const coverInput = document.getElementById('coverInput');
+    if (coverInput) coverInput.value = '';
     const urlInput = document.getElementById('coverUrlInput');
     if (urlInput) urlInput.value = '';
     syncCoverUI(null);
     updateChecklist();
+
+    if (currentCourseId) {
+        const token = localStorage.getItem('token');
+        fetch('/api/cursos/' + currentCourseId + '/portada', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ portada_url: null })
+        }).then(() => showToast('Portada eliminada del curso')).catch(() => {});
+    }
 }
 
 function getValidPortadaUrl() {
@@ -1669,12 +1691,28 @@ async function uploadCover(input) {
         const urlInput = document.getElementById('coverUrlInput');
         if (urlInput) urlInput.value = data.url;
         updateChecklist();
-        showToast('✅ Portada subida correctamente');
+
+        // Si ya estamos editando un curso existente, persistir inmediatamente en la base de datos
+        if (currentCourseId) {
+            try {
+                await fetch('/api/cursos/' + currentCourseId + '/portada', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ portada_url: data.url })
+                });
+                showToast('✅ Portada subida y guardada en el curso');
+            } catch(patchErr) {
+                showToast('✅ Portada subida. Recuerda hacer clic en "Guardar Cambios".');
+            }
+        } else {
+            showToast('✅ Portada subida correctamente');
+        }
     } catch (e) {
         showToast('⚠️ ' + e.message);
         syncCoverUI(currentCoverUrl, false);
     } finally {
         isUploadingCover = false;
+        if (input) input.value = '';
     }
 }
 
@@ -2162,7 +2200,14 @@ window.addEventListener('load', async () => {
                         syncCoverUI(c.portada_url);
                     }
                     if (c.estado) {
+                        currentCourseEstado = c.estado;
                         updateStateBadge(c.estado);
+                    }
+                    if (currentCourseId) {
+                        const gb = document.getElementById('btnGuardarCambios');
+                        if (gb) gb.style.display = 'inline-flex';
+                        const sgb = document.getElementById('btnSidebarGuardarCambios');
+                        if (sgb) sgb.style.display = 'inline-flex';
                     }
                     updateChecklist();
                 }
@@ -2760,6 +2805,11 @@ async function saveDraft() {
     } catch(e) {
         showToast('⚠️ Error de conexión');
     }
+}
+
+async function guardarCambiosCurso() {
+    const estadoFinal = currentCourseEstado || 'publicado';
+    await publishCourse(estadoFinal);
 }
 
 async function publishCourse(estadoFinal = 'publicado') {
