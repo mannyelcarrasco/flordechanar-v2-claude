@@ -1786,14 +1786,33 @@ app.patch(['/api/cursos/:id/portada', '/api/cursos/:id/portada/'], verifyToken, 
     }
 });
 
-// PATCH /api/cursos/:id/realizado — marcar o desmarcar un curso como ya realizado
+// PATCH /api/cursos/:id/realizado — marcar o desmarcar un curso como ya realizado (sincronizando también sus sedes)
 app.patch(['/api/cursos/:id/realizado', '/api/cursos/:id/realizado/'], verifyToken, async (req, res) => {
     if (req.usuario.rol === 'estudiante') return res.status(403).json({ error: 'Permission denied' });
     try {
         const realizado = Boolean(req.body && req.body.realizado);
-        const [result] = await pool.query('UPDATE cursos SET realizado = ? WHERE id = ?', [realizado ? 1 : 0, req.params.id]);
-        if (result.affectedRows === 0) return res.status(404).json({ error: 'Curso no encontrado' });
-        res.json({ success: true, id: Number(req.params.id), realizado });
+        const [rows] = await pool.query('SELECT id, horarios_sedes FROM cursos WHERE id = ?', [req.params.id]);
+        if (!rows.length) return res.status(404).json({ error: 'Curso no encontrado' });
+
+        let updatedHsStr = rows[0].horarios_sedes;
+        let parsedHs = null;
+        if (rows[0].horarios_sedes) {
+            try {
+                parsedHs = typeof rows[0].horarios_sedes === 'string'
+                    ? JSON.parse(rows[0].horarios_sedes)
+                    : rows[0].horarios_sedes;
+                if (parsedHs && Array.isArray(parsedHs.sedes) && parsedHs.sedes.length > 0) {
+                    parsedHs.sedes = parsedHs.sedes.map(s => ({ ...s, realizado }));
+                    updatedHsStr = JSON.stringify(parsedHs);
+                }
+            } catch (e) {}
+        }
+
+        await pool.query(
+            'UPDATE cursos SET realizado = ?, horarios_sedes = ? WHERE id = ?',
+            [realizado ? 1 : 0, updatedHsStr, req.params.id]
+        );
+        res.json({ success: true, id: Number(req.params.id), realizado, horarios_sedes: parsedHs });
     } catch (e) {
         console.error('Error actualizando estado realizado del curso:', e);
         res.status(500).json({ error: 'Error al actualizar estado de realización del curso' });
@@ -1808,7 +1827,7 @@ app.patch(['/api/cursos/:id/sede-realizado', '/api/cursos/:id/sede-realizado/'],
         const realizado = Boolean(req.body && req.body.realizado);
         if (!sedeNombre) return res.status(400).json({ error: 'Falta sede_nombre' });
 
-        const [rows] = await pool.query('SELECT id, sede, horarios_sedes, realizado FROM cursos WHERE id = ?', [req.params.id]);
+        const [rows] = await pool.query('SELECT id, sede, horarios_sedes, realizado, fecha_inicio_clases, fecha_fin_clases FROM cursos WHERE id = ?', [req.params.id]);
         if (!rows.length) return res.status(404).json({ error: 'Curso no encontrado' });
         const curso = rows[0];
 
@@ -1844,10 +1863,23 @@ app.patch(['/api/cursos/:id/sede-realizado', '/api/cursos/:id/sede-realizado/'],
             nuevoCursoRealizado = false;
         }
 
+        // Sincronizar fecha_inicio_clases / fecha_fin_clases con la próxima sede activa que tenga fecha configurada
+        let nextFechaIni = curso.fecha_inicio_clases || null;
+        let nextFechaFin = curso.fecha_fin_clases || null;
+        const sedesActivasConFecha = hs.sedes
+            .filter(s => !s.realizado && s.fecha_inicio && /^\d{4}-\d{2}-\d{2}/.test(String(s.fecha_inicio)))
+            .sort((a, b) => String(a.fecha_inicio).localeCompare(String(b.fecha_inicio)));
+        if (sedesActivasConFecha.length > 0) {
+            nextFechaIni = String(sedesActivasConFecha[0].fecha_inicio).slice(0, 10);
+            if (sedesActivasConFecha[0].fecha_fin && /^\d{4}-\d{2}-\d{2}/.test(String(sedesActivasConFecha[0].fecha_fin))) {
+                nextFechaFin = String(sedesActivasConFecha[0].fecha_fin).slice(0, 10);
+            }
+        }
+
         const sedesStr = hs.sedes.map(s => s.nombre).filter(Boolean).join(', ') || curso.sede || null;
         await pool.query(
-            'UPDATE cursos SET horarios_sedes = ?, sede = ?, realizado = ? WHERE id = ?',
-            [JSON.stringify(hs), sedesStr, nuevoCursoRealizado ? 1 : 0, req.params.id]
+            'UPDATE cursos SET horarios_sedes = ?, sede = ?, realizado = ?, fecha_inicio_clases = ?, fecha_fin_clases = ? WHERE id = ?',
+            [JSON.stringify(hs), sedesStr, nuevoCursoRealizado ? 1 : 0, nextFechaIni, nextFechaFin, req.params.id]
         );
 
         res.json({
@@ -1856,6 +1888,8 @@ app.patch(['/api/cursos/:id/sede-realizado', '/api/cursos/:id/sede-realizado/'],
             sede_nombre: sedeNombre,
             realizado,
             curso_realizado: nuevoCursoRealizado,
+            fecha_inicio_clases: nextFechaIni,
+            fecha_fin_clases: nextFechaFin,
             horarios_sedes: hs
         });
     } catch (e) {

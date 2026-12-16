@@ -485,40 +485,65 @@
                 </label>
             </div>
 
-            <!-- ESTADO DE REALIZACIÓN DEL CURSO -->
-            <div style="background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1.1rem">
-                <label style="display:flex;align-items:center;gap:.75rem;cursor:pointer;margin:0">
-                    <input type="checkbox" id="courseRealizado" style="width:1.15rem;height:1.15rem;accent-color:#475569;cursor:pointer" onchange="syncCourseRealizadoBadge()">
-                    <div>
-                        <div style="font-weight:700;font-size:.88rem;color:#334155;display:flex;align-items:center;gap:.4rem">
-                            <i class="ph-fill ph-check-circle" style="font-size:1.1rem;color:#475569"></i> Marcar curso como "Ya realizado"
-                        </div>
-                        <div style="font-size:.76rem;color:#64748B;margin-top:.15rem">Los cursos marcados como ya realizados seguirán visibles con la insignia <strong>Ya realizado</strong>, pero aparecerán más abajo (al final) en el catálogo de la escuela, calendario y listados.</div>
+            <!-- FECHAS ACADÉMICAS, SEDES Y ESTADO DE REALIZACIÓN (CONECTADOS) -->
+            <div style="background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:12px;padding:1.05rem 1.2rem;margin-bottom:1.15rem">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;margin-bottom:.85rem">
+                    <div style="font-weight:700;color:var(--color-secondary);font-size:.92rem;display:flex;align-items:center;gap:.45rem">
+                        <i class="ph-fill ph-calendar-check" style="color:var(--primary);font-size:1.2rem"></i>
+                        Fechas Académicas, Sedes y Estado de Realización
                     </div>
-                </label>
-            </div>
-
-            <div style="background:#F8FAFC;border:1.5px solid #E2E8F0;border-radius:12px;padding:1rem 1.15rem;margin-bottom:1.15rem">
-                <div style="font-weight:700;color:var(--color-secondary);font-size:.9rem;margin-bottom:.85rem;display:flex;align-items:center;gap:.45rem">
-                    <i class="ph-fill ph-calendar-blank" style="color:var(--primary);font-size:1.15rem"></i>
-                    Fechas Académicas y Apertura de Matrícula
+                    <span id="fechasSyncStatusBadge" style="font-size:.72rem;font-weight:700;padding:.2rem .65rem;border-radius:99px;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0">Sin sedes presenciales</span>
                 </div>
+
+                <!-- Control conectado por sede (se muestra automáticamente cuando el curso tiene sedes) -->
+                <div id="fechasPorSedePanel" style="display:none;margin-bottom:1rem;background:#fff;border:1.5px solid #E2E8F0;border-radius:10px;padding:.85rem">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.4rem;margin-bottom:.65rem">
+                        <div style="font-size:.8rem;font-weight:700;color:#1E293B;display:flex;align-items:center;gap:.35rem">
+                            <i class="ph-fill ph-map-pin" style="color:#D97706"></i> Fechas y Estado "Ya realizado" por Sede
+                        </div>
+                        <span style="font-size:.72rem;color:#64748B">Sincronizado en vivo con "Sedes y Horarios" arriba</span>
+                    </div>
+                    <div id="fechasPorSedeList" style="display:flex;flex-direction:column;gap:.6rem"></div>
+                </div>
+
+                <!-- Fechas generales / próximas del curso -->
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem">
                     <div class="fg" style="margin-bottom:0">
-                        <label class="fl" style="color:#065F46;font-weight:700">🚀 Fecha Inicio de Clases (Docencia)</label>
-                        <input class="fc" id="courseFechaInicioClases" type="date" style="border-color:#A7F3D0">
-                        <div class="hint" style="color:#047857">¿Cuándo empiezan las clases o se dicta el taller? Esta fecha es la que se publica como <strong>Inicio de Clases</strong>.</div>
+                        <label class="fl" style="color:#065F46;font-weight:700">🚀 Fecha Inicio de Clases (Principal)</label>
+                        <input class="fc" id="courseFechaInicioClases" type="date" style="border-color:#A7F3D0;background:#fff" onchange="onGlobalDateChange('fecha_inicio', this.value)">
+                        <div id="globalDatesSyncHint" class="hint" style="color:#047857">¿Cuándo empiezan las clases o se dicta el taller? Esta fecha es la que se publica como <strong>Inicio de Clases</strong>.</div>
                     </div>
                     <div class="fg" style="margin-bottom:0">
                         <label class="fl" style="color:#1E40AF;font-weight:700">🛒 Apertura de Ventas / Matrícula</label>
-                        <input class="fc" id="courseFechaVentas" type="date" style="border-color:#BFDBFE">
+                        <input class="fc" id="courseFechaVentas" type="date" style="border-color:#BFDBFE;background:#fff">
                         <div class="hint" style="color:#1D4ED8">¿Desde cuándo está listo para ser vendido o postular? Déjalo hoy o vacío para venta inmediata.</div>
                     </div>
                     <div class="fg" style="margin-bottom:0">
                         <label class="fl">🏁 Fecha de Término (Opcional)</label>
-                        <input class="fc" id="courseFechaFin" type="date">
+                        <input class="fc" id="courseFechaFin" type="date" style="background:#fff" onchange="onGlobalDateChange('fecha_fin', this.value)">
                         <div class="hint">Hasta qué día se proyectan las clases en el calendario.</div>
                     </div>
+                </div>
+
+                <!-- Aviso inteligente si la fecha principal ya pasó -->
+                <div id="globalPastDateBanner" style="display:none;margin-top:.75rem;padding:.55rem .8rem;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;font-size:.78rem;color:#92400E">
+                    <span><i class="ph-fill ph-clock-countdown"></i> La fecha configurada ya pasó. ¿Este curso ya se realizó?</span>
+                    <button type="button" class="btn btn-sm" onclick="onToggleCourseRealizadoGeneral(true)" style="background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;font-weight:700;font-size:.74rem;padding:.25rem .7rem">
+                        <i class="ph-fill ph-check-circle"></i> Marcar curso como realizado
+                    </button>
+                </div>
+
+                <!-- Interruptor general de realización del curso completo -->
+                <div style="margin-top:.9rem;padding-top:.85rem;border-top:1.5px dashed #CBD5E1">
+                    <label style="display:flex;align-items:center;gap:.75rem;cursor:pointer;margin:0">
+                        <input type="checkbox" id="courseRealizado" style="width:1.15rem;height:1.15rem;accent-color:#475569;cursor:pointer" onchange="onToggleCourseRealizadoGeneral(this.checked)">
+                        <div>
+                            <div style="font-weight:700;font-size:.88rem;color:#334155;display:flex;align-items:center;gap:.4rem">
+                                <i class="ph-fill ph-check-circle" style="font-size:1.1rem;color:#475569"></i> Marcar curso completo como "Ya realizado"
+                            </div>
+                            <div id="courseRealizadoHint" style="font-size:.76rem;color:#64748B;margin-top:.15rem">Al marcarlo, el curso (y todas sus sedes) mostrará la insignia <strong>Ya realizado</strong> y aparecerá más abajo en el catálogo y calendario. Si solo se realizó una sede, usa el interruptor individual de esa sede arriba.</div>
+                        </div>
+                    </label>
                 </div>
             </div>
 
@@ -2160,8 +2185,17 @@ window.addEventListener('load', async () => {
                     }
                     if (c.sede && (!horariosSedesData.sedes || horariosSedesData.sedes.length === 0)) {
                         c.sede.split(',').map(s => s.trim()).filter(Boolean).forEach(sName => {
-                            horariosSedesData.sedes.push({ nombre: sName, horarios: [] });
+                            horariosSedesData.sedes.push({ nombre: sName, horarios: [], realizado: Boolean(c.realizado), fecha_inicio: '', fecha_fin: '', precio: '' });
                         });
+                    }
+                    // Sincronizar fechas y estado realizado inicial entre el curso y sus sedes
+                    if (horariosSedesData.sedes.length === 1) {
+                        const s0 = horariosSedesData.sedes[0];
+                        if (!s0.fecha_inicio && c.fecha_inicio_clases) s0.fecha_inicio = String(c.fecha_inicio_clases).split('T')[0];
+                        if (!s0.fecha_fin && c.fecha_fin_clases) s0.fecha_fin = String(c.fecha_fin_clases).split('T')[0];
+                    }
+                    if (Boolean(c.realizado) && horariosSedesData.sedes.length > 0 && !horariosSedesData.sedes.some(s => Boolean(s.realizado))) {
+                        horariosSedesData.sedes.forEach(s => { s.realizado = true; });
                     }
                     renderSedesConfig();
                     renderOnlineHorarios();
@@ -2213,6 +2247,7 @@ window.addEventListener('load', async () => {
                     if (document.getElementById('courseRealizado')) {
                         document.getElementById('courseRealizado').checked = Boolean(c.realizado);
                         syncCourseRealizadoBadge();
+                        renderFechasYRealizadoPorSede();
                     }
                     
                     if (c.salas_virtuales) {
@@ -2771,6 +2806,183 @@ function syncCourseRealizadoBadge() {
     }
 }
 
+function onToggleCourseRealizadoGeneral(checked) {
+    const chk = document.getElementById('courseRealizado');
+    if (chk) chk.checked = Boolean(checked);
+    syncCourseRealizadoBadge();
+
+    if (horariosSedesData && Array.isArray(horariosSedesData.sedes) && horariosSedesData.sedes.length > 0) {
+        horariosSedesData.sedes.forEach(s => { s.realizado = Boolean(checked); });
+        syncGlobalDatesFromSedes();
+        renderSedesConfig();
+        renderFechasYRealizadoPorSede();
+        showToast(checked
+            ? '✅ Curso y todas sus sedes marcados como "Ya realizado"'
+            : '🔄 Curso y todas sus sedes reactivados'
+        );
+    } else {
+        renderFechasYRealizadoPorSede();
+    }
+}
+
+function getTodayISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function syncGlobalDatesFromSedes() {
+    const sedes = (horariosSedesData && Array.isArray(horariosSedesData.sedes)) ? horariosSedesData.sedes : [];
+    const iniEl = document.getElementById('courseFechaInicioClases');
+    const finEl = document.getElementById('courseFechaFin');
+    if (!iniEl || sedes.length === 0) return;
+
+    // Prioridad: próxima sede ACTIVA con fecha; si todas están realizadas, la última fecha de sede
+    const activasConFecha = sedes
+        .filter(s => !s.realizado && s.fecha_inicio)
+        .sort((a, b) => String(a.fecha_inicio).localeCompare(String(b.fecha_inicio)));
+    const todasConFecha = sedes
+        .filter(s => s.fecha_inicio)
+        .sort((a, b) => String(a.fecha_inicio).localeCompare(String(b.fecha_inicio)));
+
+    const refSede = activasConFecha[0] || todasConFecha[todasConFecha.length - 1] || null;
+    if (refSede) {
+        iniEl.value = refSede.fecha_inicio || '';
+        if (finEl && refSede.fecha_fin) {
+            finEl.value = refSede.fecha_fin;
+        }
+    }
+}
+
+function updateSedeField(sIndex, field, value) {
+    if (!horariosSedesData.sedes[sIndex]) return;
+    if (field === 'precio') {
+        horariosSedesData.sedes[sIndex].precio = value ? parseInt(value) : '';
+    } else {
+        horariosSedesData.sedes[sIndex][field] = value || '';
+    }
+    if (field === 'fecha_inicio' || field === 'fecha_fin') {
+        syncGlobalDatesFromSedes();
+    }
+    renderSedesConfig();
+    renderFechasYRealizadoPorSede();
+}
+
+function onGlobalDateChange(field, value) {
+    const sedes = (horariosSedesData && Array.isArray(horariosSedesData.sedes)) ? horariosSedesData.sedes : [];
+    if (sedes.length === 1) {
+        sedes[0][field] = value || '';
+        renderSedesConfig();
+    }
+    renderFechasYRealizadoPorSede();
+}
+
+function renderFechasYRealizadoPorSede() {
+    const panel = document.getElementById('fechasPorSedePanel');
+    const list = document.getElementById('fechasPorSedeList');
+    const badge = document.getElementById('fechasSyncStatusBadge');
+    const hint = document.getElementById('globalDatesSyncHint');
+    const pastBanner = document.getElementById('globalPastDateBanner');
+    const sedes = (horariosSedesData && Array.isArray(horariosSedesData.sedes)) ? horariosSedesData.sedes : [];
+    const today = getTodayISO();
+
+    if (!panel || !list) return;
+
+    if (sedes.length === 0) {
+        panel.style.display = 'none';
+        if (badge) {
+            const isDone = document.getElementById('courseRealizado')?.checked;
+            badge.textContent = isDone ? '✓ Curso marcado como realizado' : 'Modo fecha general (sin sedes)';
+            badge.style.background = isDone ? '#E2E8F0' : '#F1F5F9';
+            badge.style.color = isDone ? '#334155' : '#475569';
+            badge.style.borderColor = '#CBD5E1';
+        }
+        if (hint) {
+            hint.innerHTML = '¿Cuándo empiezan las clases o se dicta el taller? Esta fecha es la que se publica como <strong>Inicio de Clases</strong>.';
+        }
+        // Revisar si la fecha global ya pasó
+        if (pastBanner) {
+            const iniVal = document.getElementById('courseFechaInicioClases')?.value || '';
+            const finVal = document.getElementById('courseFechaFin')?.value || '';
+            const refDate = finVal || iniVal;
+            const isDone = document.getElementById('courseRealizado')?.checked;
+            pastBanner.style.display = (!isDone && refDate && refDate < today) ? 'flex' : 'none';
+        }
+        return;
+    }
+
+    panel.style.display = 'block';
+    if (pastBanner) pastBanner.style.display = 'none';
+
+    const activasCount = sedes.filter(s => !s.realizado).length;
+    const realizadasCount = sedes.length - activasCount;
+
+    if (badge) {
+        if (activasCount === 0) {
+            badge.textContent = `✓ Todas las sedes realizadas (${realizadasCount}/${sedes.length})`;
+            badge.style.background = '#E2E8F0';
+            badge.style.color = '#334155';
+            badge.style.borderColor = '#CBD5E1';
+        } else {
+            badge.textContent = `📍 ${sedes.length} ${sedes.length === 1 ? 'sede' : 'sedes'} · ${activasCount} activa${activasCount === 1 ? '' : 's'}${realizadasCount > 0 ? ` · ${realizadasCount} realizada${realizadasCount === 1 ? '' : 's'}` : ''}`;
+            badge.style.background = '#ECFDF5';
+            badge.style.color = '#047857';
+            badge.style.borderColor = '#A7F3D0';
+        }
+    }
+
+    if (hint) {
+        if (sedes.length === 1) {
+            hint.innerHTML = `🔗 Sincronizada automáticamente con la sede <strong>${sedes[0].nombre}</strong>.`;
+        } else {
+            const proxActiva = sedes
+                .filter(s => !s.realizado && s.fecha_inicio)
+                .sort((a, b) => String(a.fecha_inicio).localeCompare(String(b.fecha_inicio)))[0];
+            hint.innerHTML = proxActiva
+                ? `🔗 Sincronizada con la próxima sede activa: <strong>${proxActiva.nombre}</strong> (${proxActiva.fecha_inicio}).`
+                : '🔗 Edita la fecha de cada sede arriba para mantener el calendario y el orden sincronizados automáticamente.';
+        }
+    }
+
+    list.innerHTML = sedes.map((sede, idx) => {
+        const esDone = Boolean(sede.realizado);
+        const refDate = sede.fecha_fin || sede.fecha_inicio || '';
+        const isPast = !esDone && refDate && refDate < today;
+        return `
+            <div style="border:1px solid ${esDone ? '#CBD5E1' : (isPast ? '#FCD34D' : '#E2E8F0')};border-radius:8px;padding:.65rem .75rem;background:${esDone ? '#F8FAFC' : (isPast ? '#FFFBEB' : '#FFFFFF')}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem">
+                    <div style="display:flex;align-items:center;gap:.45rem;flex-wrap:wrap">
+                        <strong style="font-size:.84rem;color:${esDone ? '#64748B' : '#0F172A'}"><i class="ph-fill ph-map-pin" style="color:${esDone ? '#94A3B8' : '#D97706'}"></i> ${sede.nombre}</strong>
+                        ${esDone
+                            ? '<span style="background:#E2E8F0;color:#334155;padding:1px 7px;border-radius:99px;font-size:.67rem;font-weight:700">✓ Ya realizado</span>'
+                            : '<span style="background:#DCFCE7;color:#166534;padding:1px 7px;border-radius:99px;font-size:.67rem;font-weight:700">● Activa</span>'}
+                        ${isPast
+                            ? `<button type="button" onclick="toggleSedeRealizadoInEditor(${idx}, true)" style="background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;padding:1px 8px;border-radius:99px;font-size:.67rem;font-weight:700;cursor:pointer">⏰ Fecha pasada · Marcar realizada</button>`
+                            : ''}
+                    </div>
+                    <label style="display:inline-flex;align-items:center;gap:.35rem;cursor:pointer;font-size:.75rem;font-weight:700;color:${esDone ? '#334155' : '#475569'};background:${esDone ? '#E2E8F0' : '#F1F5F9'};border:1px solid #CBD5E1;padding:.22rem .6rem;border-radius:99px;margin:0">
+                        <input type="checkbox" ${esDone ? 'checked' : ''} onchange="toggleSedeRealizadoInEditor(${idx}, this.checked)" style="width:14px;height:14px;accent-color:#475569;cursor:pointer">
+                        Ya realizado
+                    </label>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.5rem">
+                    <div>
+                        <label style="display:block;font-size:.68rem;font-weight:700;color:#065F46;margin-bottom:.15rem">🚀 Inicio en ${sede.nombre}</label>
+                        <input type="date" class="fc" style="padding:.35rem .5rem;font-size:.79rem;background:#fff;border-color:#A7F3D0" value="${sede.fecha_inicio || ''}" onchange="updateSedeField(${idx}, 'fecha_inicio', this.value)">
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:.68rem;font-weight:700;color:#475569;margin-bottom:.15rem">🏁 Término</label>
+                        <input type="date" class="fc" style="padding:.35rem .5rem;font-size:.79rem;background:#fff" value="${sede.fecha_fin || ''}" onchange="updateSedeField(${idx}, 'fecha_fin', this.value)">
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:.68rem;font-weight:700;color:#475569;margin-bottom:.15rem">💰 Valor sede CLP (opc.)</label>
+                        <input type="number" min="0" class="fc" style="padding:.35rem .5rem;font-size:.79rem;background:#fff" placeholder="Precio general" value="${sede.precio || ''}" onchange="updateSedeField(${idx}, 'precio', this.value)">
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
 async function saveDraft() {
     const title = document.getElementById('courseTitle').value.trim();
     if(!title) { showToast('⚠️ Agrega un título antes de guardar'); return; }
@@ -3049,6 +3261,7 @@ async function loadSedesGlobales() {
                 renderSedesConfig();
                 renderOnlineHorarios();
             }
+            renderFechasYRealizadoPorSede();
         }
     } catch(e) { console.error('Error cargando sedes', e); }
 }
@@ -3063,9 +3276,14 @@ function addSedeConfig() {
         showToast('Esta sede ya fue añadida.');
         return;
     }
-    horariosSedesData.sedes.push({ nombre: s, horarios: [], realizado: false, fecha_inicio: '', fecha_fin: '', precio: '' });
+    const isFirstSede = horariosSedesData.sedes.length === 0;
+    const iniDef = isFirstSede ? (document.getElementById('courseFechaInicioClases')?.value || '') : '';
+    const finDef = isFirstSede ? (document.getElementById('courseFechaFin')?.value || '') : '';
+    horariosSedesData.sedes.push({ nombre: s, horarios: [], realizado: false, fecha_inicio: iniDef, fecha_fin: finDef, precio: '' });
     document.getElementById('nuevaSedeSelect').value = '';
+    syncGlobalDatesFromSedes();
     renderSedesConfig();
+    renderFechasYRealizadoPorSede();
 }
 
 async function addCustomSedeConfig() {
@@ -3076,8 +3294,13 @@ async function addCustomSedeConfig() {
         return;
     }
     if (!horariosSedesData.sedes.some(x => x.nombre.toLowerCase() === s.toLowerCase())) {
-        horariosSedesData.sedes.push({ nombre: s, horarios: [], realizado: false, fecha_inicio: '', fecha_fin: '', precio: '' });
+        const isFirstSede = horariosSedesData.sedes.length === 0;
+        const iniDef = isFirstSede ? (document.getElementById('courseFechaInicioClases')?.value || '') : '';
+        const finDef = isFirstSede ? (document.getElementById('courseFechaFin')?.value || '') : '';
+        horariosSedesData.sedes.push({ nombre: s, horarios: [], realizado: false, fecha_inicio: iniDef, fecha_fin: finDef, precio: '' });
+        syncGlobalDatesFromSedes();
         renderSedesConfig();
+        renderFechasYRealizadoPorSede();
     }
     if (!todasSedesGlobales.some(x => (x.nombre || '').toLowerCase() === s.toLowerCase())) {
         todasSedesGlobales.push({ id: 'sede_' + Date.now(), nombre: s, direccion: '' });
@@ -3103,7 +3326,9 @@ async function addCustomSedeConfig() {
 
 function removeSedeConfig(sIndex) {
     horariosSedesData.sedes.splice(sIndex, 1);
+    syncGlobalDatesFromSedes();
     renderSedesConfig();
+    renderFechasYRealizadoPorSede();
 }
 
 function addSedeHorario(sIndex) {
@@ -3134,7 +3359,9 @@ function toggleSedeRealizadoInEditor(sIndex, checked) {
             showToast('🔄 Quedan sedes activas — el curso se mantendrá arriba en el catálogo al guardar');
         }
     }
+    syncGlobalDatesFromSedes();
     renderSedesConfig();
+    renderFechasYRealizadoPorSede();
 }
 
 function renderSedesConfig() {
@@ -3172,15 +3399,15 @@ function renderSedesConfig() {
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.55rem;margin-bottom:.75rem;padding:.65rem;background:${esDone ? '#F1F5F9' : '#F8FAFC'};border-radius:8px;border:1px solid #E2E8F0">
                 <div>
                     <label style="display:block;font-size:.7rem;font-weight:700;color:#475569;margin-bottom:.2rem">📅 Fecha inicio sede (opcional)</label>
-                    <input type="date" class="fc" style="padding:.38rem .55rem;font-size:.8rem;background:#fff" value="${sede.fecha_inicio || ''}" onchange="horariosSedesData.sedes[${sIndex}].fecha_inicio = this.value">
+                    <input type="date" class="fc" style="padding:.38rem .55rem;font-size:.8rem;background:#fff" value="${sede.fecha_inicio || ''}" onchange="updateSedeField(${sIndex}, 'fecha_inicio', this.value)">
                 </div>
                 <div>
                     <label style="display:block;font-size:.7rem;font-weight:700;color:#475569;margin-bottom:.2rem">🏁 Fecha término sede (opcional)</label>
-                    <input type="date" class="fc" style="padding:.38rem .55rem;font-size:.8rem;background:#fff" value="${sede.fecha_fin || ''}" onchange="horariosSedesData.sedes[${sIndex}].fecha_fin = this.value">
+                    <input type="date" class="fc" style="padding:.38rem .55rem;font-size:.8rem;background:#fff" value="${sede.fecha_fin || ''}" onchange="updateSedeField(${sIndex}, 'fecha_fin', this.value)">
                 </div>
                 <div>
                     <label style="display:block;font-size:.7rem;font-weight:700;color:#475569;margin-bottom:.2rem">💰 Valor sede CLP (opcional)</label>
-                    <input type="number" min="0" class="fc" style="padding:.38rem .55rem;font-size:.8rem;background:#fff" placeholder="Usar precio general" value="${sede.precio || ''}" onchange="horariosSedesData.sedes[${sIndex}].precio = this.value ? parseInt(this.value) : ''">
+                    <input type="number" min="0" class="fc" style="padding:.38rem .55rem;font-size:.8rem;background:#fff" placeholder="Usar precio general" value="${sede.precio || ''}" onchange="updateSedeField(${sIndex}, 'precio', this.value)">
                 </div>
             </div>
             ${hHtml}
