@@ -852,11 +852,6 @@
                     grid.innerHTML += buildCourseCardHtml(curso);
                 });
 
-                // Si biomagnetismo no vino en el listado de la DB, asegurar su renderizado junto a los cursos activos
-                const hasBio = cursos.some(c => (c.slug && c.slug.includes('biomagnetismo')) || (c.titulo && c.titulo.toLowerCase().includes('biomagnetismo')));
-                if (!hasBio) {
-                    grid.innerHTML += bioCardHtml;
-                }
                 // Si Taller de Ventosas con Calor no vino en el listado de la DB, asegurar su renderizado junto a los cursos activos
                 const hasVentosas = cursos.some(c => (c.slug && c.slug.includes('ventosas')) || (c.titulo && c.titulo.toLowerCase().includes('ventosas')));
                 if (!hasVentosas) {
@@ -996,36 +991,6 @@
                 const res = await fetch('/api/calendario/publico');
                 const data = await res.json();
                 _pubCalItems = Array.isArray(data.items) ? data.items : [];
-                // Garantizar presencia de Biomagnetismo Calama en el calendario público
-                if (!_pubCalItems.some(it => (it.titulo && it.titulo.toLowerCase().includes('biomagnetismo')) || (it.slug && it.slug.includes('biomagnetismo')))) {
-                    _pubCalItems.push({
-                        id: 'bio-calama-2026',
-                        tipo: 'inicio_curso',
-                        titulo: 'Biomagnetismo Médico · Edición Intensiva Calama',
-                        slug: 'biomagnetismo-medico-calama',
-                        url: '/biomagnetismo-medico/',
-                        fecha_inicio: '2026-11-26',
-                        fecha_fin: '2026-11-30',
-                        fecha_inicio_clases: '2026-11-26',
-                        fecha_fin_clases: '2026-11-30',
-                        hora_inicio: '16:00',
-                        hora_fin: '19:00',
-                        horario_clase: '16:00 a 19:00 hrs',
-                        dias_clase: 'Del 26 al 30 de noviembre de 2026',
-                        modalidad: 'Presencial',
-                        sede: 'Calama (Cobija #2019)',
-                        sedes_array: ['Calama'],
-                        profesor_nombre: 'Ivonne Chihuailaf',
-                        precio: 240000,
-                        tiene_matricula: 1,
-                        valor_matricula: 20000,
-                        cupos: 6,
-                        cupos_ocupados: 0,
-                        cupos_disponibles: 6,
-                        descripcion: 'Curso intensivo presencial de 15 horas cronológicas (5 días). Restaura el equilibrio del pH y estimula la autocuración con imanes.',
-                        portada_url: '/img/cursos/biomagnetismo-medico-calama.jpg'
-                    });
-                }
                 // Garantizar presencia de Taller de Ventosas con Calor en el calendario público
                 if (!_pubCalItems.some(it => (it.titulo && it.titulo.toLowerCase().includes('ventosas')) || (it.slug && it.slug.includes('ventosas')))) {
                     _pubCalItems.push({

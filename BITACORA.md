@@ -6,7 +6,17 @@
 
 ## ✅ Avances completados
 
-### 📋 Duplicación de Cursos (Nuevas Fechas / Sedes) y Estado "Ya Realizado", Fechas y Valores por Sede (`server.js`, `public/admin.html`, `public/curso-crear.html`, `public/escuela.html`, `public/detalle.html`, `public/profesor.html`) (NUEVO)
+### 🧲 Corrección de Registro y Edición del Curso de Biomagnetismo Médico en el Panel (`server.js`, `public/escuela.html`) (NUEVO)
+- [x] **Diagnóstico de por qué no aparecía en el Panel de Administración:**
+  - En `server.js` (`initDB()`), la verificación de auto-registro consultaba `WHERE slug = 'biomagnetismo-medico-calama' OR titulo LIKE '%Biomagnetismo%'`. Como ya existía en base de datos el curso heredado *"Programa de Reflexología Holística Biomagnetismo y Flores de Bach"*, la condición `LIKE '%Biomagnetismo%'` arrojaba un falso positivo y omitía por completo la inserción del curso de **Biomagnetismo Médico** en la tabla `cursos`.
+  - Además, el `INSERT` omitía `tipo_acceso` (quedando por defecto en `'gratis'`), `idioma`, `profesor_id`, `fecha_inicio`/`fecha_fin` por sede, y usaba valores de `categoria` y `nivel` fuera de las opciones del editor `curso-crear.html`.
+- [x] **Solución en Backend (`server.js`):**
+  - Se afinó la detección en `initDB()` para verificar únicamente el curso específico (`slug = 'biomagnetismo-medico-calama'`, `slug LIKE 'biomagnetismo-medico%'`, `titulo LIKE '%Biomagnetismo Médico%'` o `ventas_meta` apuntando a `/biomagnetismo-medico`) junto con la bandera persistente `seed_curso_biomagnetismo_v1` en `configuracion`, evitando duplicados o re-inserciones si luego el administrador renombra o elimina el curso.
+  - Se completaron todos los campos compatibles con el editor completo (`tipo_acceso = 'pago_unico'`, `categoria = 'Terapia Energética'`, `nivel = 'Todos los niveles'`, `idioma = 'Español'`, `sede = 'Sede Calama'`, `profesor_id` asignado automáticamente a Ivonne si existe o al admin, y `horarios_sedes` con `fecha_inicio`, `fecha_fin` y `realizado: false`).
+- [x] **Sincronización 100% Real con la Escuela y Calendario (`public/escuela.html`):**
+  - Se retiró la inyección forzada de tarjeta y evento estáticos de Biomagnetismo cuando la API responde correctamente, de modo que cualquier cambio hecho desde el panel (título, valores, fechas, portada, estado `borrador`/`publicado`, `realizado` o landing) se refleje en vivo igual que el resto de los cursos.
+
+### 📋 Duplicación de Cursos (Nuevas Fechas / Sedes) y Estado "Ya Realizado", Fechas y Valores por Sede (`server.js`, `public/admin.html`, `public/curso-crear.html`, `public/escuela.html`, `public/detalle.html`, `public/profesor.html`)
 - [x] **Duplicación Inteligente de Cursos (`POST /api/cursos/:id/duplicar` en `server.js`):**
   - Permite clonar un curso existente para montar una nueva edición/fecha o dictarlo en otra sede manteniendo por defecto el profesor, descripción, portada, PDF, testimonios, funnel, módulos/lecciones y planes.
   - **Cohorte 100% limpia de estudiantes:** la copia inicia siempre con `0` estudiantes inscritos (no copia inscripciones, progreso, intentos ni clases en vivo de la cohorte anterior), `cupos_ocupados = 0`, `cupos_agotados_forzado = 0`, `realizado = 0`, `atendia_event_id = NULL` y un nuevo `slug` SEO único autogenerado.

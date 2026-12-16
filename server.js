@@ -888,10 +888,21 @@ async function initDB() {
                 ]);
             }
 
-            // Auto-seed Curso de Biomagnetismo Médico si no existe
+            // Auto-seed Curso de Biomagnetismo Médico si no existe (sin confundirlo con Reflexología Holística Biomagnetismo y Flores de Bach)
             try {
-                const [bioCursos] = await pool.query("SELECT id FROM cursos WHERE slug = 'biomagnetismo-medico-calama' OR titulo LIKE '%Biomagnetismo%'");
-                if (!bioCursos.length) {
+                const [[bioSeedFlag]] = await pool.query("SELECT valor FROM configuracion WHERE clave = 'seed_curso_biomagnetismo_v1' LIMIT 1");
+                const [bioCursos] = await pool.query(`
+                    SELECT id FROM cursos
+                    WHERE slug = 'biomagnetismo-medico-calama'
+                       OR slug LIKE 'biomagnetismo-medico%'
+                       OR titulo LIKE '%Biomagnetismo Médico%'
+                       OR titulo LIKE '%Biomagnetismo Medico%'
+                       OR CAST(ventas_meta AS CHAR) LIKE '%/biomagnetismo-medico%'
+                `);
+                if (!bioCursos.length && !bioSeedFlag) {
+                    const [[ivonneUser]] = await pool.query("SELECT id FROM usuarios WHERE nombre LIKE '%Ivonne%' AND rol IN ('profesor', 'admin') ORDER BY id ASC LIMIT 1");
+                    const [[adminUser]] = await pool.query("SELECT id FROM usuarios WHERE rol = 'admin' ORDER BY id ASC LIMIT 1");
+                    const bioProfesorId = (ivonneUser && ivonneUser.id) || (adminUser && adminUser.id) || null;
                     const bioVentasMeta = {
                         landing_personalizada_url: '/biomagnetismo-medico/',
                         programa_pdf_url: '/uploads/programa-biomagnetismo-calama.pdf',
@@ -911,16 +922,20 @@ async function initDB() {
                     };
                     const bioHorariosSedes = {
                         sedes: [{
-                            nombre: 'Sede Calama (Cobija #2019)',
-                            horarios: [{ dias: '26 al 30 de Noviembre 2026', horas: '16:00 a 19:00 hrs' }]
-                        }]
+                            nombre: 'Sede Calama',
+                            horarios: [{ dias: '26 al 30 de Noviembre 2026', horas: '16:00 a 19:00 hrs · Cobija #2019' }],
+                            fecha_inicio: '2026-11-26',
+                            fecha_fin: '2026-11-30',
+                            realizado: false
+                        }],
+                        online: []
                     };
                     await pool.query(`
                         INSERT INTO cursos (
-                            titulo, slug, subtitulo, descripcion, precio, tiene_matricula, valor_matricula, cobra_matricula,
-                            portada_url, estado, modalidad, sede, categoria, nivel, duracion_total, dias_clase, horario_clase,
-                            fecha_inicio_clases, fecha_fin_clases, cupos, cupos_ocupados, certificacion, ventas_meta, horarios_sedes
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'publicado', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?)
+                            titulo, slug, subtitulo, descripcion, precio, tipo_acceso, tiene_matricula, valor_matricula, cobra_matricula,
+                            portada_url, estado, modalidad, sede, categoria, nivel, idioma, duracion_total, dias_clase, horario_clase,
+                            fecha_inicio_clases, fecha_fin_clases, cupos, cupos_ocupados, certificacion, profesor_id, ventas_meta, horarios_sedes
+                        ) VALUES (?, ?, ?, ?, ?, 'pago_unico', ?, ?, ?, ?, 'publicado', ?, ?, ?, ?, 'Español', ?, ?, ?, ?, ?, ?, 0, 1, ?, ?, ?)
                     `, [
                         'Biomagnetismo Médico · Edición Intensiva Presencial Calama',
                         'biomagnetismo-medico-calama',
@@ -932,19 +947,24 @@ async function initDB() {
                         1,
                         '/img/cursos/biomagnetismo-medico-calama.jpg',
                         'Presencial',
-                        'Calama (Cobija #2019)',
-                        'Terapias Holísticas & Bioenergética',
-                        'Todos los niveles · Edición Intensiva',
+                        'Sede Calama',
+                        'Terapia Energética',
+                        'Todos los niveles',
                         '5 Días (15 Horas Cronológicas)',
                         'Del 26 al 30 de noviembre de 2026',
                         '16:00 a 19:00 horas',
                         '2026-11-26',
                         '2026-11-30',
                         6,
+                        bioProfesorId,
                         JSON.stringify(bioVentasMeta),
                         JSON.stringify(bioHorariosSedes)
                     ]);
+                    await pool.query("INSERT INTO configuracion (clave, valor) VALUES ('seed_curso_biomagnetismo_v1', '1') ON DUPLICATE KEY UPDATE valor = '1'");
                     console.log('✅ Curso de Biomagnetismo Médico auto-registrado en la base de datos.');
+                } else if (bioCursos.length && !bioSeedFlag) {
+                    await pool.query("UPDATE cursos SET tipo_acceso = 'pago_unico' WHERE id = ? AND (tipo_acceso IS NULL OR tipo_acceso = 'gratis') AND precio > 0", [bioCursos[0].id]);
+                    await pool.query("INSERT INTO configuracion (clave, valor) VALUES ('seed_curso_biomagnetismo_v1', '1') ON DUPLICATE KEY UPDATE valor = '1'");
                 }
             } catch (errBio) {
                 console.warn('Aviso verificando curso de biomagnetismo:', errBio.message);
