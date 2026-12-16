@@ -388,7 +388,7 @@ window.addEventListener('load', async () => {
         fetch('/api/mis-materiales',    hdr).then(r => r.json()),
     ]);
 
-    const cursos     = cursosR.status     === 'fulfilled' && Array.isArray(cursosR.value)     ? cursosR.value     : [];
+    const cursos     = cursosR.status     === 'fulfilled' && Array.isArray(cursosR.value)     ? cursosR.value.sort((a, b) => Number(Boolean(a.realizado)) - Number(Boolean(b.realizado))) : [];
     const rankingData= rankingR.status    === 'fulfilled'                                      ? rankingR.value    : { ranking: [], mi_id: null };
     const clases     = clasesR.status     === 'fulfilled' && Array.isArray(clasesR.value)     ? clasesR.value     : [];
     const materiales = materialesR.status === 'fulfilled' && Array.isArray(materialesR.value) ? materialesR.value : [];
@@ -417,13 +417,17 @@ window.addEventListener('load', async () => {
             if (cover.includes('flordechanar.cl/wp-content/')) {
                 cover = cover.replace(/https?:\/\/(?:i\d\.wp\.com\/)?flordechanar\.cl\/wp-content\//, 'https://web1.flordechanar.cl/wp-content/');
             }
+            const esRealizado = Boolean(c.realizado);
             const label  = pg.completadas > 0 ? 'Continuar →' : 'Empezar →';
-            return `<div class="course-row" onclick="window.location='curso.html?id=${c.id}'">
+            const realizadoPill = esRealizado
+                ? ` <span style="background:#E2E8F0;color:#334155;border:1px solid #CBD5E1;padding:.12rem .5rem;border-radius:99px;font-size:.68rem;font-weight:700;vertical-align:middle;margin-left:.35rem">✓ Ya realizado</span>`
+                : '';
+            return `<div class="course-row"${esRealizado ? ' style="opacity:0.86;background:#F8FAFC"' : ''} onclick="window.location='curso.html?id=${c.id}'">
                 <div class="c-thumb" style="overflow:hidden">
-                    <img src="${cover}" alt="${c.titulo}" loading="lazy" onerror="if(this.src!=='${fallbackCover}'){this.onerror=null;this.src='${fallbackCover}';}" style="width:100%;height:100%;object-fit:cover;display:block">
-                </div>`;
+                    <img src="${cover}" alt="${c.titulo}" loading="lazy" onerror="if(this.src!=='${fallbackCover}'){this.onerror=null;this.src='${fallbackCover}';}" style="width:100%;height:100%;object-fit:cover;display:block${esRealizado ? ';filter:grayscale(25%)' : ''}">
+                </div>
                 <div class="c-info">
-                    <h3>${c.titulo}</h3>
+                    <h3>${c.titulo}${realizadoPill}</h3>
                     <div class="c-sub"><span><i class="ph ph-play-circle"></i> ${pg.completadas} de ${pg.total} lecciones completadas</span></div>
                     <div class="progress-wrap">
                         <div class="progress-bar"><div class="progress-fill" style="width:${pg.porcentaje}%"></div></div>

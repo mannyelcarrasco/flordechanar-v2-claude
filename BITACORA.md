@@ -6,7 +6,27 @@
 
 ## ✅ Avances completados
 
-### 🔥 Creación de la Landing Page Oficial y Registro del Taller de Ventosas con Calor (`public/ventosas-con-calor/`, `server.js`, `public/escuela.html`, `public/admin.html`, `public/curso-crear.html`, `.htaccess`) (NUEVO)
+### ✅ Marcado de Cursos "Ya Realizados" y Ordenamiento Automático al Final (`server.js`, `public/admin.html`, `public/curso-crear.html`, `public/escuela.html`, `public/profesor.html`, `public/dashboard.html`, `public/detalle.html`) (NUEVO)
+- [x] **Base de Datos y API Backend (`server.js`):**
+  - Se agregó la columna `realizado BOOLEAN DEFAULT FALSE` a la tabla `cursos` tanto en `CREATE TABLE` como en la migración automática (`ALTER TABLE`) dentro de `initDB()`.
+  - Se creó el endpoint rápido `PATCH /api/cursos/:id/realizado` (autorizado para `admin` y `profesor`) para marcar o desmarcar en 1 clic si un curso ya fue realizado.
+  - Se actualizó `POST /api/cursos` y `PUT /api/cursos/:id` para guardar y preservar el campo `realizado`.
+  - Se actualizó el ordenamiento (`ORDER BY COALESCE(c.realizado, 0) ASC, ...`) en todos los endpoints que listan cursos:
+    * `GET /api/cursos` (catálogo público y selectores)
+    * `GET /api/admin/cursos` (panel de administración)
+    * `GET /api/cursos/dictados` (portal del profesor)
+    * `GET /api/cursos/mis-cursos` (dashboard del estudiante)
+    * `GET /api/calendario/publico` (calendario público de inicios, ordenando también la lista combinada para dejar los realizados al final)
+    * `GET /api/calendario/interno` y `GET /api/admin/seo/status`
+- [x] **Controles de Gestión en Admin, Editor y Portal Profesor (`public/admin.html`, `public/curso-crear.html`, `public/profesor.html`):**
+  - En `admin.html` y `profesor.html`: botón directo de 1 clic (`Realizado` / `Reactivar`) por curso, insignia visual `✓ Ya realizado` y estilo atenuado en la fila con recarga inmediata del orden.
+  - En `curso-crear.html`: nueva casilla dedicada *"Marcar curso como 'Ya realizado'"* sincronizada con una insignia en la barra lateral de Publicación y persistida al guardar borrador o publicar.
+- [x] **Ordenamiento y Visualización en Páginas de Cursos (`public/escuela.html`, `public/dashboard.html`, `public/detalle.html`):**
+  - En `escuela.html` (`#catalogo`): los cursos vigentes se muestran primero y los marcados como `realizado` pasan automáticamente más abajo bajo un separador visual (*"Cursos y Talleres Ya Realizados"*), con etiqueta superpuesta e insignia `YA REALIZADO`.
+  - En `escuela.html` (`#calendario`): los cursos realizados aparecen al final de la vista Agenda con insignia gris `✓ Ya realizado` y diferenciación visual en la Grilla Mensual.
+  - En `dashboard.html` y `detalle.html`: los cursos realizados se muestran al final de *Mis Cursos* y exhiben la insignia `✓ Ya realizado` / `Curso ya realizado` (además de corregir un cierre de template literal suelto en `dashboard.html`).
+
+### 🔥 Creación de la Landing Page Oficial y Registro del Taller de Ventosas con Calor (`public/ventosas-con-calor/`, `server.js`, `public/escuela.html`, `public/admin.html`, `public/curso-crear.html`, `.htaccess`)
 - [x] **Extracción de Contenidos y Activos desde el PDF Oficial:**
   - Se procesó íntegramente el documento oficial *"TALLER DE VENTOSAS CON CALOR — Formación teórico-práctica para integrar la ventosaterapia a la práctica corporal"*:
     * **Fechas:** Enero 2027 — Lunes 11, Miércoles 13, Viernes 15 y Lunes 18 (4 jornadas teórico-prácticas).

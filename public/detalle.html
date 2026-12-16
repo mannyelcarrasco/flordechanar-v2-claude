@@ -457,6 +457,7 @@
                 : (c.sede ? c.sede.split(',').map(s => s.trim()).filter(Boolean) : []);
 
             let badges = '';
+            if(c.realizado) badges += `<span style="background:rgba(15,23,42,0.82);border:1px solid rgba(203,213,225,0.55);color:#F1F5F9;font-weight:700"><i class="ph-fill ph-check-circle"></i> Curso ya realizado</span>`;
             if(c.categoria) badges += `<span>${c.categoria}</span>`;
             if(c.nivel) badges += `<span>${c.nivel}</span>`;
             if(c.modalidad) badges += `<span>${c.modalidad}</span>`;

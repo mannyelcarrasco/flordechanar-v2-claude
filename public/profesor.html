@@ -258,11 +258,12 @@ async function fetchDictados() {
         const res = await fetch('/api/cursos/dictados', { headers: { 'Authorization': 'Bearer ' + token } });
         if (!res.ok) throw new Error();
         const cursos = await res.json();
+        cursos.sort((a, b) => Number(Boolean(a.realizado)) - Number(Boolean(b.realizado)));
 
         // Populate Libro de Notas course selector
         const notasSel = document.getElementById('notasCursoSel');
         notasSel.innerHTML = '<option value="">— Selecciona un curso —</option>';
-        cursos.forEach(c => { notasSel.innerHTML += `<option value="${c.id}">${c.titulo}</option>`; });
+        cursos.forEach(c => { notasSel.innerHTML += `<option value="${c.id}">${c.realizado ? '✓ [Realizado] ' : ''}${c.titulo}</option>`; });
 
         if (cursos.length === 0) {
             tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;">Aún no tienes cursos asignados como responsable.</td></tr>';
@@ -275,20 +276,29 @@ async function fetchDictados() {
         let totalAlumnos = 0;
         cursos.forEach(c => {
             totalAlumnos += c.alumnos || 0;
+            const esRealizado = Boolean(c.realizado);
             const estadoCls = c.estado === 'publicado' ? 'bpA' : 'bpD';
             const estadoTxt = c.estado === 'publicado' ? '● Activo' : 'Borrador';
+            const realizadoBadge = esRealizado
+                ? `<div style="margin-top:.25rem"><span style="background:#E2E8F0;color:#334155;border:1px solid #CBD5E1;padding:.15rem .45rem;border-radius:4px;font-size:.68rem;font-weight:700;display:inline-flex;align-items:center;gap:3px"><i class="ph-fill ph-check-circle"></i> Ya realizado</span></div>`
+                : '';
+            const safeTitle = (c.titulo || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            const realizadoBtn = esRealizado
+                ? `<button class="btn btn-o btn-sm" style="color:#059669;border-color:#A7F3D0;background:#ECFDF5" onclick="toggleProfCursoRealizado(${c.id}, false, '${safeTitle}')" title="Volver a activar en el orden principal"><i class="ph ph-arrow-counter-clockwise"></i> Reactivar</button>`
+                : `<button class="btn btn-o btn-sm" style="color:#475569;border-color:#CBD5E1" onclick="toggleProfCursoRealizado(${c.id}, true, '${safeTitle}')" title="Marcar curso como ya realizado"><i class="ph ph-check-circle"></i> Realizado</button>`;
             tbody.innerHTML += `
-                <tr>
+                <tr${esRealizado ? ' style="background:#F8FAFC;opacity:0.86"' : ''}>
                     <td>
                         <div class="tn">${c.titulo}</div>
                         ${c.subtitulo ? `<div style="font-size:.74rem;color:#64748B;line-height:1.3;margin-top:2px">${c.subtitulo}</div>` : ''}
                         <div class="ts">Acceso asignado</div>
                     </td>
-                    <td><span class="bp ${estadoCls}">${estadoTxt}</span></td>
+                    <td><span class="bp ${estadoCls}">${estadoTxt}</span>${realizadoBadge}</td>
                     <td>${c.alumnos || 0}</td>
                     <td><span class="ts">–</span></td>
                     <td class="ts">Sin programar</td>
-                    <td><div style="display:flex;gap:.4rem">
+                    <td><div style="display:flex;gap:.4rem;flex-wrap:wrap">
+                        ${realizadoBtn}
                         <button class="btn btn-o btn-sm" onclick="verNotasCurso(${c.id})"><i class="ph ph-clipboard-text"></i> Ver notas</button>
                         <a href="curso-crear.html?id=${c.id}" class="btn btn-p btn-sm"><i class="ph ph-pencil"></i> Editar</a>
                     </div></td>
@@ -303,6 +313,26 @@ async function fetchDictados() {
 
     } catch(e) {
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:red;">Error al cargar tus cursos dictados</td></tr>';
+    }
+}
+
+async function toggleProfCursoRealizado(id, realizado, titulo) {
+    try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('/api/cursos/' + id + '/realizado', {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ realizado: Boolean(realizado) })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'No se pudo actualizar');
+        showT(realizado ? `"${titulo}" marcado como ya realizado` : `"${titulo}" reactivado`, 'ph-check-circle');
+        await fetchDictados();
+    } catch (e) {
+        showT('Error: ' + (e.message || 'No se pudo actualizar el curso'), 'ph-warning');
     }
 }
 

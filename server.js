@@ -401,6 +401,7 @@ async function initDB() {
                 portada_url VARCHAR(500),
                 meet_url VARCHAR(500),
                 es_ciclico BOOLEAN DEFAULT FALSE,
+                realizado BOOLEAN DEFAULT FALSE,
                 estado ENUM('borrador','publicado','archivado') DEFAULT 'borrador',
                 profesor_id INT,
                 creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -631,6 +632,7 @@ async function initDB() {
             `ALTER TABLE cursos ADD COLUMN cobra_matricula BOOLEAN DEFAULT TRUE`,
             `ALTER TABLE cursos ADD COLUMN fecha_fin_clases DATE DEFAULT NULL`,
             `ALTER TABLE cursos ADD COLUMN atendia_event_id INT DEFAULT NULL`,
+            `ALTER TABLE cursos ADD COLUMN realizado BOOLEAN DEFAULT FALSE`,
             `ALTER TABLE usuarios ADD COLUMN matriculado BOOLEAN DEFAULT FALSE`,
             `ALTER TABLE usuarios ADD COLUMN matriculado_en DATETIME DEFAULT NULL`,
             `ALTER TABLE inscripciones ADD COLUMN pago_id INT DEFAULT NULL`,
@@ -1461,11 +1463,13 @@ app.get('/api/cursos', async (req, res) => {
             SELECT c.id, c.slug, c.titulo, c.subtitulo, c.descripcion, c.precio, c.tiene_matricula, c.valor_matricula, c.cobra_matricula,
                    c.tipo_acceso, c.portada_url, c.modalidad, c.dias_clase, c.horario_clase, c.sede, c.horarios_sedes,
                    c.texto_opciones_extra, c.ventas_meta, c.duracion_total, c.categoria, c.fecha_inicio_ventas,
-                   c.fecha_inicio_clases, c.fecha_fin_clases, c.cupos, c.cupos_ocupados, c.cupos_agotados_forzado, c.atendia_event_id, u.nombre as profesor,
+                   c.fecha_inicio_clases, c.fecha_fin_clases, c.cupos, c.cupos_ocupados, c.cupos_agotados_forzado, c.atendia_event_id,
+                   COALESCE(c.realizado, 0) as realizado, u.nombre as profesor,
                    (SELECT COUNT(*) FROM inscripciones WHERE curso_id = c.id) as inscritos_count
             FROM cursos c
             LEFT JOIN usuarios u ON c.profesor_id = u.id
             WHERE c.estado = "publicado"
+            ORDER BY COALESCE(c.realizado, 0) ASC, c.id ASC
         `);
         
         const [planes] = await pool.query("SELECT * FROM planes WHERE activo = 1 AND nombre != 'matricula'");
@@ -1487,7 +1491,7 @@ app.post('/api/cursos', verifyToken, async (req, res) => {
             titulo, slug, subtitulo, descripcion, precio, precio_mensual, tiene_matricula, valor_matricula, cobra_matricula, portada_url, estado, meet_url, es_ciclico, 
             tipo_acceso, categoria, nivel, duracion_total, idioma, descripcion_ventas, 
             ventas_meta, certificacion, modalidad, profesor_id, dias_clase, horario_clase, sede, texto_opciones_extra, salas_virtuales,
-            fecha_inicio_ventas, fecha_inicio_clases, fecha_fin_clases, cupos, cupos_ocupados, cupos_agotados_forzado, muestra_gratuita, horarios_sedes, atendia_event_id
+            fecha_inicio_ventas, fecha_inicio_clases, fecha_fin_clases, cupos, cupos_ocupados, cupos_agotados_forzado, muestra_gratuita, horarios_sedes, atendia_event_id, realizado
         } = req.body;
         if (!validStr(titulo, 3, 300)) return res.status(400).json({ error: 'Título del curso requerido (3-300 caracteres)' });
         const estadosPermitidos = ['borrador', 'publicado', 'archivado', 'interno'];
@@ -1508,14 +1512,14 @@ app.post('/api/cursos', verifyToken, async (req, res) => {
 
         const [result] = await pool.query(
             `INSERT INTO cursos 
-             (titulo, slug, subtitulo, descripcion, precio, tiene_matricula, valor_matricula, cobra_matricula, portada_url, estado, meet_url, es_ciclico, tipo_acceso, categoria, nivel, duracion_total, idioma, descripcion_ventas, ventas_meta, certificacion, modalidad, profesor_id, dias_clase, horario_clase, sede, texto_opciones_extra, salas_virtuales, fecha_inicio_ventas, fecha_inicio_clases, fecha_fin_clases, cupos, cupos_ocupados, cupos_agotados_forzado, muestra_gratuita, horarios_sedes, atendia_event_id) 
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             (titulo, slug, subtitulo, descripcion, precio, tiene_matricula, valor_matricula, cobra_matricula, portada_url, estado, meet_url, es_ciclico, tipo_acceso, categoria, nivel, duracion_total, idioma, descripcion_ventas, ventas_meta, certificacion, modalidad, profesor_id, dias_clase, horario_clase, sede, texto_opciones_extra, salas_virtuales, fecha_inicio_ventas, fecha_inicio_clases, fecha_fin_clases, cupos, cupos_ocupados, cupos_agotados_forzado, muestra_gratuita, horarios_sedes, atendia_event_id, realizado) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 titulo, finalSlug, subtitulo || null, descripcion, precio || 0, tiene_matricula ? 1 : 0, parseInt(valor_matricula) || 0, cobra_matricula !== undefined ? (cobra_matricula ? 1 : 0) : 1, portada_url || null, estado || 'borrador', meet_url || null, es_ciclico ? 1 : 0,
                 tipo_acceso || 'gratis', categoria || null, nivel || null, duracion_total || null, idioma || null,
                 descripcion_ventas || null, ventas_meta ? JSON.stringify(ventas_meta) : null, certificacion ? 1 : 0, modalidad || 'Online (Grabado)',
                 profesor_id || req.usuario.id, dias_clase || null, horario_clase || null, sede || null, texto_opciones_extra ? 1 : 0, salas_virtuales ? JSON.stringify(salas_virtuales) : null,
-                fecha_inicio_ventas || null, fecha_inicio_clases || null, fecha_fin_clases || null, parseInt(cupos) || 0, parseInt(cupos_ocupados) || 0, cupos_agotados_forzado ? 1 : 0, muestra_gratuita || 'ninguna', horarios_sedes ? JSON.stringify(horarios_sedes) : null, atendia_event_id ? parseInt(atendia_event_id) : null
+                fecha_inicio_ventas || null, fecha_inicio_clases || null, fecha_fin_clases || null, parseInt(cupos) || 0, parseInt(cupos_ocupados) || 0, cupos_agotados_forzado ? 1 : 0, muestra_gratuita || 'ninguna', horarios_sedes ? JSON.stringify(horarios_sedes) : null, atendia_event_id ? parseInt(atendia_event_id) : null, realizado ? 1 : 0
             ]
         );
         const newCursoId = result.insertId;
@@ -1541,6 +1545,7 @@ app.get('/api/cursos/dictados', verifyToken, async (req, res) => {
                    (SELECT COUNT(*) FROM inscripciones WHERE curso_id = c.id) as alumnos
             FROM cursos c
             WHERE c.profesor_id = ?
+            ORDER BY COALESCE(c.realizado, 0) ASC, c.creado_en DESC
         `, [req.usuario.id]);
         for (let c of cursos) {
             c.portada_url = normalizePortadaUrl(c.portada_url);
@@ -1560,6 +1565,7 @@ app.get('/api/cursos/mis-cursos', verifyToken, async (req, res) => {
             LEFT JOIN planes p ON p.curso_id = c.id
             LEFT JOIN suscripciones s ON s.plan_id = p.id AND s.usuario_id = ? AND s.estado = 'activa'
             WHERE i.id IS NOT NULL OR s.id IS NOT NULL
+            ORDER BY COALESCE(c.realizado, 0) ASC, c.id DESC
         `, [req.usuario.id, req.usuario.id]);
         for (let c of cursos) {
             c.portada_url = normalizePortadaUrl(c.portada_url);
@@ -1698,7 +1704,7 @@ app.get('/api/cursos/:id', verifyToken, async (req, res) => {
 app.put('/api/cursos/:id', verifyToken, async (req, res) => {
     if (req.usuario.rol === 'estudiante') return res.status(403).json({ error: 'Permission denied' });
     try {
-        const { titulo, slug, subtitulo, descripcion, precio, precio_mensual, tiene_matricula, valor_matricula, cobra_matricula, tipo_acceso, portada_url, estado, profesor_id, categoria, nivel, duracion_total, idioma, certificacion, modalidad, descripcion_ventas, ventas_meta, es_ciclico, meet_url, salas_virtuales, dias_clase, horario_clase, sede, texto_opciones_extra, fecha_inicio_ventas, fecha_inicio_clases, fecha_fin_clases, cupos, cupos_ocupados, cupos_agotados_forzado, muestra_gratuita, horarios_sedes, atendia_event_id } = req.body;
+        const { titulo, slug, subtitulo, descripcion, precio, precio_mensual, tiene_matricula, valor_matricula, cobra_matricula, tipo_acceso, portada_url, estado, profesor_id, categoria, nivel, duracion_total, idioma, certificacion, modalidad, descripcion_ventas, ventas_meta, es_ciclico, meet_url, salas_virtuales, dias_clase, horario_clase, sede, texto_opciones_extra, fecha_inicio_ventas, fecha_inicio_clases, fecha_fin_clases, cupos, cupos_ocupados, cupos_agotados_forzado, muestra_gratuita, horarios_sedes, atendia_event_id, realizado } = req.body;
         let profAsignado = req.usuario.rol === 'admin' ? (profesor_id || req.usuario.id) : req.usuario.id;
 
         // Sanitizar y validar slug amigable único para SEO
@@ -1729,8 +1735,8 @@ app.put('/api/cursos/:id', verifyToken, async (req, res) => {
         }
 
         await pool.query(
-            'UPDATE cursos SET titulo = ?, slug = COALESCE(?, slug), subtitulo = ?, descripcion = ?, precio = ?, tiene_matricula = ?, valor_matricula = ?, cobra_matricula = ?, tipo_acceso = ?, portada_url = ?, estado = ?, profesor_id = ?, categoria = ?, nivel = ?, duracion_total = ?, idioma = ?, certificacion = ?, modalidad = ?, descripcion_ventas = ?, ventas_meta = ?, es_ciclico = ?, meet_url = ?, salas_virtuales = ?, dias_clase = ?, horario_clase = ?, sede = ?, texto_opciones_extra = ?, fecha_inicio_ventas = ?, fecha_inicio_clases = ?, fecha_fin_clases = ?, cupos = ?, cupos_ocupados = ?, cupos_agotados_forzado = ?, muestra_gratuita = ?, horarios_sedes = ?, atendia_event_id = ? WHERE id = ?',
-            [titulo, finalSlug, subtitulo || null, descripcion, precio, tiene_matricula ? 1 : 0, parseInt(valor_matricula) || 0, cobra_matricula !== undefined ? (cobra_matricula ? 1 : 0) : 1, tipo_acceso || 'gratis', portada_url, estado, profAsignado, categoria||null, nivel||null, duracion_total||null, idioma||null, certificacion ? 1 : 0, modalidad||'Online (Grabado)', descripcion_ventas||null, vMetaStr, es_ciclico ? 1 : 0, meet_url || null, salasStr, dias_clase||null, horario_clase||null, sede||null, texto_opciones_extra ? 1 : 0, fecha_inicio_ventas||null, fecha_inicio_clases||null, fecha_fin_clases||null, parseInt(cupos)||0, parseInt(cupos_ocupados)||0, cupos_agotados_forzado ? 1 : 0, muestra_gratuita||'ninguna', hrSedesStr, atendia_event_id !== undefined ? (parseInt(atendia_event_id) || null) : null, req.params.id]
+            'UPDATE cursos SET titulo = ?, slug = COALESCE(?, slug), subtitulo = ?, descripcion = ?, precio = ?, tiene_matricula = ?, valor_matricula = ?, cobra_matricula = ?, tipo_acceso = ?, portada_url = ?, estado = ?, profesor_id = ?, categoria = ?, nivel = ?, duracion_total = ?, idioma = ?, certificacion = ?, modalidad = ?, descripcion_ventas = ?, ventas_meta = ?, es_ciclico = ?, meet_url = ?, salas_virtuales = ?, dias_clase = ?, horario_clase = ?, sede = ?, texto_opciones_extra = ?, fecha_inicio_ventas = ?, fecha_inicio_clases = ?, fecha_fin_clases = ?, cupos = ?, cupos_ocupados = ?, cupos_agotados_forzado = ?, muestra_gratuita = ?, horarios_sedes = ?, atendia_event_id = ?, realizado = COALESCE(?, realizado) WHERE id = ?',
+            [titulo, finalSlug, subtitulo || null, descripcion, precio, tiene_matricula ? 1 : 0, parseInt(valor_matricula) || 0, cobra_matricula !== undefined ? (cobra_matricula ? 1 : 0) : 1, tipo_acceso || 'gratis', portada_url, estado, profAsignado, categoria||null, nivel||null, duracion_total||null, idioma||null, certificacion ? 1 : 0, modalidad||'Online (Grabado)', descripcion_ventas||null, vMetaStr, es_ciclico ? 1 : 0, meet_url || null, salasStr, dias_clase||null, horario_clase||null, sede||null, texto_opciones_extra ? 1 : 0, fecha_inicio_ventas||null, fecha_inicio_clases||null, fecha_fin_clases||null, parseInt(cupos)||0, parseInt(cupos_ocupados)||0, cupos_agotados_forzado ? 1 : 0, muestra_gratuita||'ninguna', hrSedesStr, atendia_event_id !== undefined ? (parseInt(atendia_event_id) || null) : null, realizado !== undefined ? (realizado ? 1 : 0) : null, req.params.id]
         );
 
         // Sincronizar plan de mensualidad si viene precio_mensual en el body
@@ -1777,6 +1783,20 @@ app.patch(['/api/cursos/:id/portada', '/api/cursos/:id/portada/'], verifyToken, 
     } catch (e) {
         console.error('Error actualizando portada de curso:', e);
         res.status(500).json({ error: 'Error al actualizar portada' });
+    }
+});
+
+// PATCH /api/cursos/:id/realizado — marcar o desmarcar un curso como ya realizado
+app.patch(['/api/cursos/:id/realizado', '/api/cursos/:id/realizado/'], verifyToken, async (req, res) => {
+    if (req.usuario.rol === 'estudiante') return res.status(403).json({ error: 'Permission denied' });
+    try {
+        const realizado = Boolean(req.body && req.body.realizado);
+        const [result] = await pool.query('UPDATE cursos SET realizado = ? WHERE id = ?', [realizado ? 1 : 0, req.params.id]);
+        if (result.affectedRows === 0) return res.status(404).json({ error: 'Curso no encontrado' });
+        res.json({ success: true, id: Number(req.params.id), realizado });
+    } catch (e) {
+        console.error('Error actualizando estado realizado del curso:', e);
+        res.status(500).json({ error: 'Error al actualizar estado de realización del curso' });
     }
 });
 
@@ -2260,7 +2280,7 @@ app.get('/api/admin/cursos', verifyToken, async (req, res) => {
                    (SELECT COUNT(*) FROM inscripciones WHERE curso_id = c.id) as alumnos
             FROM cursos c
             LEFT JOIN usuarios u ON c.profesor_id = u.id
-            ORDER BY c.creado_en DESC
+            ORDER BY COALESCE(c.realizado, 0) ASC, c.creado_en DESC
         `);
         for (let c of cursos) {
             c.portada_url = normalizePortadaUrl(c.portada_url);
@@ -3627,7 +3647,7 @@ app.get('/api/admin/seo/status', verifyToken, async (req, res) => {
     if (req.usuario.rol !== 'admin') return res.status(403).json({ error: 'Sin acceso' });
     try {
         const [cursos] = await pool.query(
-            "SELECT id, titulo, slug, estado, portada_url, subtitulo, sede, modalidad, precio, cupos FROM cursos ORDER BY id DESC"
+            "SELECT id, titulo, slug, estado, COALESCE(realizado, 0) as realizado, portada_url, subtitulo, sede, modalidad, precio, cupos FROM cursos ORDER BY COALESCE(realizado, 0) ASC, id DESC"
         );
         const [paginas] = await pool.query(
             "SELECT id, titulo, slug, estado, portada_url, meta_desc FROM paginas ORDER BY id DESC"
@@ -4555,26 +4575,27 @@ app.get('/api/calendario/publico', async (req, res) => {
 
         // 1) Eventos manuales públicos de nuestra tabla calendario_eventos
         const [evLocales] = await pool.query(`
-            SELECT ce.*, u.nombre as profesor_nombre, c.titulo as curso_titulo
+            SELECT ce.*, u.nombre as profesor_nombre, c.titulo as curso_titulo, COALESCE(c.realizado, 0) as curso_realizado
             FROM calendario_eventos ce
             LEFT JOIN usuarios u ON ce.profesor_id = u.id
             LEFT JOIN cursos c ON ce.curso_id = c.id
             WHERE ce.estado = 'activo' AND ce.visibilidad = 'publico'
-            ORDER BY ce.fecha_inicio ASC, ce.hora_inicio ASC
+            ORDER BY COALESCE(c.realizado, 0) ASC, ce.fecha_inicio ASC, ce.hora_inicio ASC
         `);
 
         // 2) Cursos publicados en el LMS
         const [cursos] = await pool.query(`
-            SELECT c.id, c.titulo, c.subtitulo, c.descripcion, c.precio, c.tiene_matricula, c.valor_matricula, c.cobra_matricula,
+            SELECT c.id, c.slug, c.titulo, c.subtitulo, c.descripcion, c.precio, c.tiene_matricula, c.valor_matricula, c.cobra_matricula,
                    c.tipo_acceso, c.portada_url, c.modalidad, c.dias_clase, c.horario_clase, c.sede, c.horarios_sedes,
                    c.duracion_total, c.categoria, c.fecha_inicio_ventas, c.fecha_inicio_clases, c.fecha_fin_clases,
                    c.cupos, c.cupos_ocupados, c.cupos_agotados_forzado, c.atendia_event_id,
+                   COALESCE(c.realizado, 0) as realizado,
                    c.profesor_id, c.ventas_meta, u.nombre as profesor,
                    (SELECT COUNT(*) FROM inscripciones WHERE curso_id = c.id) as inscritos_count
             FROM cursos c
             LEFT JOIN usuarios u ON c.profesor_id = u.id
             WHERE c.estado = 'publicado'
-            ORDER BY COALESCE(c.fecha_inicio_clases, c.fecha_inicio_ventas, '2099-12-31') ASC, c.id DESC
+            ORDER BY COALESCE(c.realizado, 0) ASC, COALESCE(c.fecha_inicio_clases, c.fecha_inicio_ventas, '2099-12-31') ASC, c.id DESC
         `);
 
         // 3) Eventos con cupo desde AtendIA (/n8n/events)
@@ -4627,7 +4648,9 @@ app.get('/api/calendario/publico', async (req, res) => {
                 origen: 'curso',
                 tipo: (c.categoria && c.categoria.toLowerCase().includes('taller')) ? 'taller' : 'inicio_curso',
                 id: c.id,
+                slug: c.slug || '',
                 curso_id: c.id,
+                realizado: Boolean(c.realizado),
                 titulo: c.titulo,
                 subtitulo: c.subtitulo || '',
                 descripcion: c.descripcion || '',
@@ -4681,6 +4704,7 @@ app.get('/api/calendario/publico', async (req, res) => {
                 tipo: ev.tipo || 'taller',
                 id: ev.id,
                 curso_id: ev.curso_id || null,
+                realizado: Boolean(ev.curso_realizado),
                 titulo: ev.titulo,
                 descripcion: ev.descripcion || '',
                 fecha_inicio: ev.fecha_inicio ? String(ev.fecha_inicio).slice(0, 10) : null,
@@ -4742,6 +4766,9 @@ app.get('/api/calendario/publico', async (req, res) => {
             });
         });
 
+        // Ordenar ítems poniendo siempre los cursos/actividades ya realizados al final
+        items.sort((a, b) => Number(Boolean(a.realizado)) - Number(Boolean(b.realizado)));
+
         res.json({
             ok: true,
             items,
@@ -4781,7 +4808,7 @@ app.get('/api/calendario/interno', verifyToken, async (req, res) => {
             sqlCursos += ' AND c.profesor_id = ?';
             argsCursos.push(profFilterId);
         }
-        sqlCursos += ' ORDER BY c.id DESC';
+        sqlCursos += ' ORDER BY COALESCE(c.realizado, 0) ASC, c.id DESC';
         const [cursos] = await pool.query(sqlCursos, argsCursos);
 
         // 2) Clases en Vivo programadas

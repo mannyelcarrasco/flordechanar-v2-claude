@@ -4093,6 +4093,11 @@ async function renderAdminCourses() {
             else if(c.estado === 'archivado') estadoHTML = '<span style="background:#FEE2E2;color:#B91C1C;padding:.2rem .5rem;border-radius:4px;font-size:.7rem;font-weight:700">Archivado</span>';
             else estadoHTML = `<span style="background:#F1F5F9;color:#64748B;padding:.2rem .5rem;border-radius:4px;font-size:.7rem;font-weight:700">${c.estado || 'N/A'}</span>`;
 
+            const esRealizado = Boolean(c.realizado);
+            if (esRealizado) {
+                estadoHTML += `<div style="margin-top:.3rem"><span style="background:#E2E8F0;color:#334155;border:1px solid #CBD5E1;padding:.18rem .5rem;border-radius:4px;font-size:.68rem;font-weight:700;display:inline-flex;align-items:center;gap:3px"><i class="ph-fill ph-check-circle"></i> Ya realizado</span></div>`;
+            }
+
             const fecha = c.creado_en ? new Date(c.creado_en).toLocaleDateString('es-CL') : 'N/A';
 
             let sedesList = [];
@@ -4177,12 +4182,21 @@ async function renderAdminCourses() {
                 } catch(e) {}
             }
 
+            const safeTitle = (c.titulo || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            const realizadoBtn = esRealizado
+                ? `<button type="button" class="btn bo btn-sm" onclick="toggleCursoRealizado(${c.id}, false, '${safeTitle}')" title="Quitar marca de ya realizado para volver a mostrarlo arriba" style="color:#059669;border-color:#A7F3D0;background:#ECFDF5;font-weight:600">
+                        <i class="ph ph-arrow-counter-clockwise"></i> Reactivar
+                   </button>`
+                : `<button type="button" class="btn bo btn-sm" onclick="toggleCursoRealizado(${c.id}, true, '${safeTitle}')" title="Marcar este curso como ya realizado (aparecerá más abajo en las páginas)" style="color:#475569;border-color:#CBD5E1;background:#F8FAFC;font-weight:600">
+                        <i class="ph ph-check-circle"></i> Realizado
+                   </button>`;
+
             tbody.innerHTML += `
-                <tr>
+                <tr${esRealizado ? ' style="background:#F8FAFC;opacity:0.88"' : ''}>
                     <td>
                         <div style="display:flex;align-items:center;gap:12px">
-                            <div style="position:relative;cursor:pointer;flex-shrink:0" onclick="cambiarPortadaRapidaCurso(${c.id}, '${(c.titulo || '').replace(/'/g, "\\'")}')" title="Haz clic para cambiar la portada de este curso directamente">
-                                <img src="${c.portada_url || '/logo.png'}" alt="" style="width:54px;height:38px;object-fit:cover;border-radius:6px;border:1px solid #CBD5E1;display:block" onerror="this.src='/logo.png'">
+                            <div style="position:relative;cursor:pointer;flex-shrink:0" onclick="cambiarPortadaRapidaCurso(${c.id}, '${safeTitle}')" title="Haz clic para cambiar la portada de este curso directamente">
+                                <img src="${c.portada_url || '/logo.png'}" alt="" style="width:54px;height:38px;object-fit:cover;border-radius:6px;border:1px solid #CBD5E1;display:block${esRealizado ? ';filter:grayscale(35%)' : ''}" onerror="this.src='/logo.png'">
                                 <span style="position:absolute;bottom:0;right:0;background:rgba(0,0,0,0.65);color:#fff;border-radius:3px;font-size:9px;padding:1px 3px;line-height:1"><i class="ph ph-camera"></i></span>
                             </div>
                             <div style="min-width:0">
@@ -4215,11 +4229,12 @@ async function renderAdminCourses() {
                         <a href="${landingUrl}" target="_blank" class="btn bo btn-sm" title="Ver Landing pública de ventas" style="color:#0284C7;border-color:#BAE6FD">
                             <i class="ph ph-eye"></i> Ver
                         </a>
-                        <button type="button" class="btn bo btn-sm" onclick="editarLandingDeCurso('${landingUrl}', ${c.id}, '${(c.titulo || '').replace(/'/g, "\\'")}', '${c.slug || ''}')" title="Editar contenido de la Landing vinculada" style="color:#7C3AED;border-color:#DDD6FE;background:#FAF5FF;font-weight:600">
+                        ${realizadoBtn}
+                        <button type="button" class="btn bo btn-sm" onclick="editarLandingDeCurso('${landingUrl}', ${c.id}, '${safeTitle}', '${c.slug || ''}')" title="Editar contenido de la Landing vinculada" style="color:#7C3AED;border-color:#DDD6FE;background:#FAF5FF;font-weight:600">
                             <i class="ph ph-pencil-simple"></i> Landing
                         </button>
                         <a href="curso-crear.html?id=${c.id}" class="btn bo btn-sm" title="Editar curso completo"><i class="ph ph-pencil"></i></a>
-                        <button class="btn bo btn-sm" style="border-color: #EF4444; color: #EF4444;" onclick="eliminarCursoDesdeAdmin(${c.id}, '${c.titulo.replace(/'/g, "\\'")}')" title="Eliminar"><i class="ph ph-trash"></i></button>
+                        <button class="btn bo btn-sm" style="border-color: #EF4444; color: #EF4444;" onclick="eliminarCursoDesdeAdmin(${c.id}, '${safeTitle}')" title="Eliminar"><i class="ph ph-trash"></i></button>
                     </div></td>
                 </tr>
             `;
@@ -4354,6 +4369,29 @@ async function guardarVincularLanding() {
         alert('Error: ' + err.message);
     } finally {
         if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ph ph-check"></i> Guardar Landing'; }
+    }
+}
+
+async function toggleCursoRealizado(id, realizado, titulo) {
+    try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('/api/cursos/' + id + '/realizado', {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ realizado: Boolean(realizado) })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'No se pudo actualizar');
+        showT(realizado
+            ? `✅ "${titulo}" marcado como ya realizado (aparecerá al final)`
+            : `🔄 "${titulo}" reactivado (volverá al orden normal)`
+        );
+        renderAdminCourses();
+    } catch (e) {
+        showT('⚠️ Error: ' + (e.message || 'No se pudo actualizar el curso'));
     }
 }
 

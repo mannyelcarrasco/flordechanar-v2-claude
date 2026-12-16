@@ -638,6 +638,11 @@
                 const res = await fetch('/api/cursos');
                 const cursos = await res.json();
 
+                // Ordenar defensivamente: cursos activos primero y cursos ya realizados al final
+                cursos.sort((a, b) => Number(Boolean(a.realizado)) - Number(Boolean(b.realizado)));
+                const cursosActivos = cursos.filter(c => !c.realizado);
+                const cursosRealizados = cursos.filter(c => Boolean(c.realizado));
+
                 grid.innerHTML = teeCardHtml;
 
                 // Dynamic Categories
@@ -661,7 +666,8 @@
 
                 const fmt = n => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(n);
                 const fallbackCover = 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=600&q=80';
-                cursos.forEach(curso => {
+                const buildCourseCardHtml = (curso) => {
+                    const esRealizado = Boolean(curso.realizado);
                     let cover = curso.portada_url || fallbackCover;
                     if (cover.includes('flordechanar.cl/wp-content/')) {
                         cover = cover.replace(/https?:\/\/(?:i\d\.wp\.com\/)?flordechanar\.cl\/wp-content\//, 'https://web1.flordechanar.cl/wp-content/');
@@ -769,15 +775,23 @@
                         : '';
                     const descText = (curso.descripcion && curso.descripcion.trim()) || curso.subtitulo || '';
                     const descHtml = descText ? `<p>${descText}</p>` : '';
+                    const realizadoOverlayHtml = esRealizado
+                        ? `<span style="position:absolute;top:12px;left:12px;background:rgba(30,41,59,0.88);color:#F8FAFC;padding:4px 10px;border-radius:99px;font-size:0.72rem;font-weight:700;letter-spacing:0.3px;display:inline-flex;align-items:center;gap:4px;backdrop-filter:blur(4px);box-shadow:0 2px 8px rgba(0,0,0,0.22)"><i class="ph-fill ph-check-circle" style="color:#CBD5E1"></i> Ya realizado</span>`
+                        : '';
+                    const realizadoMetaBadge = esRealizado
+                        ? `<span class="badge" style="background:#E2E8F0;color:#334155;text-transform:uppercase"><i class="ph-fill ph-check-circle"></i> YA REALIZADO</span>`
+                        : '';
 
-                    grid.innerHTML += `
-                        <div class="course-card">
-                            <div class="c-image" style="cursor:pointer" onclick="${ctaOnclick}">
-                                <img src="${cover}" alt="${curso.titulo}" loading="lazy" onerror="if(this.src!=='${fallbackCover}'){this.onerror=null;this.src='${fallbackCover}';}">
+                    return `
+                        <div class="course-card"${esRealizado ? ' style="opacity:0.88;border:1px solid #E2E8F0;background:#FAFAFA"' : ''}>
+                            <div class="c-image" style="cursor:pointer;position:relative" onclick="${ctaOnclick}">
+                                <img src="${cover}" alt="${curso.titulo}" loading="lazy"${esRealizado ? ' style="filter:grayscale(25%)"' : ''} onerror="if(this.src!=='${fallbackCover}'){this.onerror=null;this.src='${fallbackCover}';}">
+                                ${realizadoOverlayHtml}
                             </div>
                             <div class="c-content">
                                 <div class="c-meta" style="flex-wrap:wrap;gap:0.35rem">
                                     <div style="display:flex;gap:0.35rem;flex-wrap:wrap">
+                                        ${realizadoMetaBadge}
                                         <span class="badge" style="text-transform:uppercase">${curso.modalidad || 'ONLINE (GRABADO)'}</span>
                                         ${sedesBadgesHtml}
                                     </div>
@@ -794,17 +808,40 @@
                             </div>
                         </div>
                     `;
+                };
+
+                cursosActivos.forEach(curso => {
+                    grid.innerHTML += buildCourseCardHtml(curso);
                 });
 
-                // Si biomagnetismo no vino en el listado de la DB, asegurar su renderizado
+                // Si biomagnetismo no vino en el listado de la DB, asegurar su renderizado junto a los cursos activos
                 const hasBio = cursos.some(c => (c.slug && c.slug.includes('biomagnetismo')) || (c.titulo && c.titulo.toLowerCase().includes('biomagnetismo')));
                 if (!hasBio) {
                     grid.innerHTML += bioCardHtml;
                 }
-                // Si Taller de Ventosas con Calor no vino en el listado de la DB, asegurar su renderizado
+                // Si Taller de Ventosas con Calor no vino en el listado de la DB, asegurar su renderizado junto a los cursos activos
                 const hasVentosas = cursos.some(c => (c.slug && c.slug.includes('ventosas')) || (c.titulo && c.titulo.toLowerCase().includes('ventosas')));
                 if (!hasVentosas) {
                     grid.innerHTML += ventosasCardHtml;
+                }
+
+                // Renderizar los cursos ya realizados más abajo, después de todos los cursos vigentes
+                if (cursosRealizados.length > 0) {
+                    grid.innerHTML += `
+                        <div style="grid-column: 1 / -1; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 2px dashed #CBD5E1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+                            <div style="display:flex;align-items:center;gap:0.55rem">
+                                <span style="width:32px;height:32px;border-radius:50%;background:#E2E8F0;color:#475569;display:inline-flex;align-items:center;justify-content:center;font-size:1rem"><i class="ph-fill ph-check-circle"></i></span>
+                                <div>
+                                    <h3 style="margin:0;font-size:1.15rem;color:#334155">Cursos y Talleres Ya Realizados</h3>
+                                    <p style="margin:0.1rem 0 0;font-size:0.82rem;color:#64748B">Ediciones anteriores ya efectuadas. Puedes revisar su programa o consultar por próximas fechas.</p>
+                                </div>
+                            </div>
+                            <span style="background:#F1F5F9;color:#475569;border:1px solid #CBD5E1;padding:0.25rem 0.75rem;border-radius:99px;font-size:0.76rem;font-weight:700">${cursosRealizados.length} ${cursosRealizados.length === 1 ? 'curso realizado' : 'cursos realizados'}</span>
+                        </div>
+                    `;
+                    cursosRealizados.forEach(curso => {
+                        grid.innerHTML += buildCourseCardHtml(curso);
+                    });
                 }
             } catch(e) {
                 grid.innerHTML = teeCardHtml + bioCardHtml + ventosasCardHtml;
@@ -1045,7 +1082,7 @@
                     if (!it.fecha_inicio || !it.fecha_inicio.startsWith(_pubCalSelectedMonth)) return false;
                 }
                 return true;
-            });
+            }).sort((a, b) => Number(Boolean(a.realizado)) - Number(Boolean(b.realizado)));
         }
 
         function renderPublicCalendar() {
@@ -1078,18 +1115,29 @@
                 const hasExplicitClases = Boolean(it.fecha_inicio_clases);
                 const hasVentas = Boolean(it.fecha_inicio_ventas);
 
-                let dateBadgeHtml = `<div style="background:#F0FDF4;border:1px solid #BBF7D0;color:#166534;border-radius:12px;padding:.5rem .75rem;text-align:center;min-width:74px">
-                    <div style="font-size:.62rem;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#059669">Admisión</div>
-                    <div style="font-size:.85rem;font-weight:800">Abierta</div>
-                </div>`;
+                const esRealizado = Boolean(it.realizado);
+                let dateBadgeHtml = esRealizado
+                    ? `<div style="background:#F1F5F9;border:1px solid #CBD5E1;color:#475569;border-radius:12px;padding:.5rem .75rem;text-align:center;min-width:74px">
+                        <div style="font-size:.6rem;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#64748B">Curso</div>
+                        <div style="font-size:.8rem;font-weight:800">Realizado</div>
+                    </div>`
+                    : `<div style="background:#F0FDF4;border:1px solid #BBF7D0;color:#166534;border-radius:12px;padding:.5rem .75rem;text-align:center;min-width:74px">
+                        <div style="font-size:.62rem;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#059669">Admisión</div>
+                        <div style="font-size:.85rem;font-weight:800">Abierta</div>
+                    </div>`;
 
                 if (targetDate && /^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
                     const [yy, mm, dd] = targetDate.split('-').map(Number);
-                    const badgeMicro = hasExplicitClases
-                        ? 'INICIO CLASES'
-                        : (it.tipo === 'taller' ? 'TALLER' : (it.origen === 'atendia' ? 'EVENTO' : 'INICIO'));
+                    const badgeMicro = esRealizado
+                        ? 'REALIZADO'
+                        : (hasExplicitClases
+                            ? 'INICIO CLASES'
+                            : (it.tipo === 'taller' ? 'TALLER' : (it.origen === 'atendia' ? 'EVENTO' : 'INICIO')));
+                    const badgeBg = esRealizado
+                        ? 'linear-gradient(135deg,#64748B,#475569)'
+                        : 'linear-gradient(135deg,var(--color-primary),var(--color-primary-dark))';
 
-                    dateBadgeHtml = `<div style="background:linear-gradient(135deg,var(--color-primary),var(--color-primary-dark));color:#fff;border-radius:12px;padding:.4rem .65rem;text-align:center;min-width:74px;box-shadow:0 4px 10px rgba(104,122,97,.25)">
+                    dateBadgeHtml = `<div style="background:${badgeBg};color:#fff;border-radius:12px;padding:.4rem .65rem;text-align:center;min-width:74px;box-shadow:0 4px 10px rgba(104,122,97,.2)">
                         <div style="font-size:.56rem;font-weight:800;letter-spacing:.5px;text-transform:uppercase;opacity:.92;margin-bottom:2px">${badgeMicro}</div>
                         <div style="font-size:1.25rem;font-weight:800;line-height:1">${String(dd).padStart(2, '0')}</div>
                         <div style="font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-top:.15rem">${monthNamesFull[mm - 1].slice(0, 3)} ${yy}</div>
@@ -1149,13 +1197,17 @@
                         <i class="ph ph-ticket"></i> ${it.lleno ? 'Cupos Agotados' : (it.cta_texto || 'Reservar mi Cupo Ahora')}
                        </button>`;
 
+                const realizadoChipHtml = esRealizado
+                    ? ` <span style="background:#E2E8F0;color:#334155;padding:.12rem .5rem;border-radius:99px;font-size:.64rem;font-weight:700;margin-left:.25rem;vertical-align:middle">✓ Ya realizado</span>`
+                    : '';
+
                 return `
-                    <div style="border:1.5px solid #E5E7EB;border-radius:16px;padding:1.15rem;background:#fff;display:flex;flex-direction:column;justify-content:space-between;transition:transform .2s,box-shadow .2s" onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 10px 25px rgba(0,0,0,.07)'" onmouseout="this.style.transform='none';this.style.boxShadow='none'">
+                    <div style="border:1.5px solid ${esRealizado ? '#CBD5E1' : '#E5E7EB'};border-radius:16px;padding:1.15rem;background:${esRealizado ? '#F8FAFC' : '#fff'};${esRealizado ? 'opacity:0.86;' : ''}display:flex;flex-direction:column;justify-content:space-between;transition:transform .2s,box-shadow .2s" onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 10px 25px rgba(0,0,0,.07)'" onmouseout="this.style.transform='none';this.style.boxShadow='none'">
                         <div>
                             <div style="display:flex;gap:.85rem;align-items:flex-start">
                                 ${dateBadgeHtml}
                                 <div style="flex:1;min-width:0">
-                                    <div style="font-size:.68rem;font-weight:800;color:var(--color-primary);letter-spacing:.4px;margin-bottom:.2rem">${typeLabel}</div>
+                                    <div style="font-size:.68rem;font-weight:800;color:${esRealizado ? '#475569' : 'var(--color-primary)'};letter-spacing:.4px;margin-bottom:.2rem">${typeLabel}${realizadoChipHtml}</div>
                                     <h3 style="font-size:1.05rem;margin:0;color:var(--color-secondary);line-height:1.3">${it.titulo}</h3>
                                     ${it.subtitulo ? `<div style="font-size:.78rem;color:var(--color-primary);font-weight:600;margin-top:.2rem;line-height:1.3">${it.subtitulo}</div>` : ''}
                                     <div style="font-size:.76rem;color:var(--color-text-light);margin-top:.25rem">
@@ -1208,8 +1260,9 @@
                 const dayEvs = byDate[iso] || [];
                 const chips = dayEvs.map(ev => {
                     const click = ev.cta_url ? `window.location.href='${ev.cta_url}'` : `openPublicEventModal('${ev.uid}')`;
-                    return `<div onclick="${click}" style="background:#ECFDF5;border-left:3px solid var(--color-primary);color:#065F46;padding:.22rem .4rem;border-radius:5px;font-size:.7rem;font-weight:600;margin-bottom:.25rem;cursor:pointer;line-height:1.25">
-                        ${ev.hora_inicio ? `<b>${ev.hora_inicio}</b> ` : ''}${ev.titulo}
+                    const isDone = Boolean(ev.realizado);
+                    return `<div onclick="${click}" style="background:${isDone ? '#F1F5F9' : '#ECFDF5'};border-left:3px solid ${isDone ? '#64748B' : 'var(--color-primary)'};color:${isDone ? '#475569' : '#065F46'};padding:.22rem .4rem;border-radius:5px;font-size:.7rem;font-weight:600;margin-bottom:.25rem;cursor:pointer;line-height:1.25">
+                        ${isDone ? '✓ ' : ''}${ev.hora_inicio ? `<b>${ev.hora_inicio}</b> ` : ''}${ev.titulo}
                     </div>`;
                 }).join('');
                 cells += `<div style="min-height:95px;background:#fff;border-right:1px solid #E2E8F0;border-bottom:1px solid #E2E8F0;padding:.4rem">
