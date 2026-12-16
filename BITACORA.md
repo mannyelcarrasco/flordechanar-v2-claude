@@ -60,12 +60,13 @@
     * **Dirigido a:** Profesionales, estudiantes y exestudiantes de Masoterapia, así como personas con conocimientos previos en trabajo corporal.
     * **Temario en 4 Módulos:** (1) Fundamentos, (2) Cuidados y seguridad (incluyendo manejo seguro del fuego y apagado), (3) Aplicación corporal (espalda, extremidades, abdomen, contracturas, lumbago, ciática, relajación profunda y liberación energética) y (4) Práctica integrativa supervisada con protocolo completo.
     * **Incluye:** Manual / guía de apoyo y Certificado oficial Flor de Chañar.
-    * **Valores e Inscripciones:** $150.000 CLP curso completo · Reserva de cupo con abono previo de $30.000 CLP · Medios de pago: Crédito hasta 3 cuotas, transferencia o efectivo · Datos de transferencia de Carolina Castillo (Banco Falabella).
+    * **Sede y Docente:** Sede Calama (Cobija #2019) · Profesora: **Carolina Castillo, Directora de la Escuela Flor de Chañar**.
+    * **Valores e Inscripciones:** $190.000 CLP curso completo + Matrícula de inscripción $30.000 CLP (se inscribe pagando la matrícula) · Medios de pago: Crédito hasta 3 cuotas, transferencia o efectivo · Datos de transferencia de Carolina Castillo (Banco Falabella).
   - Se generó una portada fotográfica editorial acorde a la identidad visual de Flor de Chañar y se alojó permanentemente en:
     * `public/ventosas-con-calor/img/hero.jpg`
     * `public/img/cursos/ventosas-con-calor.jpg`
     * `public/uploads/ventosas-con-calor.jpg`
-  - Se alojó el PDF oficial descargable en `public/uploads/programa-ventosas-con-calor.pdf`.
+  - Se rediseñó un dossier PDF editorial de 2 páginas A4 con estética Flor de Chañar, enlaces clicables a WhatsApp/web, cronograma, temario de 4 módulos y datos de transferencia en `public/uploads/programa-ventosas-con-calor.pdf`.
 - [x] **Desarrollo de la Landing Page de Alta Conversión (`public/ventosas-con-calor/index.html`):**
   - Hero con métricas clave, fotografía editorial, botones de reserva por WhatsApp y descarga del PDF oficial.
   - Secciones de Dirigido a, Objetivo, 3 pilares de valor y temario completo distribuido en 4 módulos visuales.
