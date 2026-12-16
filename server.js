@@ -58,6 +58,9 @@ app.use((req, res, next) => {
     if ((req.path.replace(/\/+$/, '').toLowerCase() === '/biomagnetismo-medico' || req.path.replace(/\/+$/, '').toLowerCase() === '/biomagnetismo') && !req.originalUrl.startsWith('/biomagnetismo-medico/')) {
         return res.redirect(301, '/biomagnetismo-medico/');
     }
+    if ((req.path.replace(/\/+$/, '').toLowerCase() === '/ventosas-con-calor' || req.path.replace(/\/+$/, '').toLowerCase() === '/ventosas') && !req.originalUrl.startsWith('/ventosas-con-calor/')) {
+        return res.redirect(301, '/ventosas-con-calor/');
+    }
     next();
 });
 
@@ -86,6 +89,16 @@ app.get(['/biomagnetismo-medico/', '/biomagnetismo-medico/index.html'], async (r
     try {
         if (pool) {
             const [[page]] = await pool.query("SELECT contenido FROM paginas WHERE slug='biomagnetismo-medico' AND estado='publicado'");
+            if (page && page.contenido) return res.send(page.contenido);
+        }
+    } catch(e) {}
+    next();
+});
+
+app.get(['/ventosas-con-calor/', '/ventosas-con-calor/index.html'], async (req, res, next) => {
+    try {
+        if (pool) {
+            const [[page]] = await pool.query("SELECT contenido FROM paginas WHERE slug='ventosas-con-calor' AND estado='publicado'");
             if (page && page.contenido) return res.send(page.contenido);
         }
     } catch(e) {}
@@ -933,6 +946,88 @@ async function initDB() {
                 }
             } catch (errBio) {
                 console.warn('Aviso verificando curso de biomagnetismo:', errBio.message);
+            }
+
+            const ventosasPath = path.join(__dirname, 'public', 'ventosas-con-calor', 'index.html');
+            if (fs.existsSync(ventosasPath)) {
+                const ventosasHtml = fs.readFileSync(ventosasPath, 'utf8');
+                await pool.query(`
+                    INSERT INTO paginas (titulo, slug, contenido, extracto, meta_desc, portada_url, estado, orden)
+                    VALUES (?, ?, ?, ?, ?, ?, 'publicado', 4)
+                    ON DUPLICATE KEY UPDATE
+                        titulo = VALUES(titulo),
+                        portada_url = VALUES(portada_url),
+                        extracto = VALUES(extracto)
+                `, [
+                    'Taller de Ventosas con Calor · Enero 2027',
+                    'ventosas-con-calor',
+                    ventosasHtml,
+                    'Formación teórico-práctica para integrar la ventosaterapia con calor a la práctica de la Masoterapia. Lunes 11, Miércoles 13, Viernes 15 y Lunes 18 de Enero 2027.',
+                    'Taller de Ventosas con Calor en Enero 2027. 4 jornadas teórico-prácticas, manual de apoyo y certificado. Cupos limitados.',
+                    '/ventosas-con-calor/img/hero.jpg'
+                ]);
+            }
+
+            // Auto-seed Taller de Ventosas con Calor si no existe
+            try {
+                const [ventosasCursos] = await pool.query("SELECT id FROM cursos WHERE slug = 'taller-de-ventosas-con-calor' OR titulo LIKE '%Ventosas%'");
+                if (!ventosasCursos.length) {
+                    const ventosasVentasMeta = {
+                        landing_personalizada_url: '/ventosas-con-calor/',
+                        programa_pdf_url: '/uploads/programa-ventosas-con-calor.pdf',
+                        programa_pdf_nombre: 'Taller de Ventosas con Calor.pdf',
+                        programa_pdf_btn_text: 'Descargar Programa Completo (PDF)',
+                        matricula_config: {
+                            tiene_matricula: false,
+                            valor_matricula: 0,
+                            cobra_matricula: false
+                        },
+                        funnel_config: {
+                            modo_inscripcion: 'formulario',
+                            texto_boton: 'Reservar Cupo por WhatsApp',
+                            whatsapp_numero: '+56934225467',
+                            whatsapp_mensaje: 'Hola Flor de Chañar, quiero reservar mi cupo para el Taller de Ventosas con Calor (Enero 2027).'
+                        }
+                    };
+                    const ventosasHorariosSedes = {
+                        sedes: [{
+                            nombre: 'Escuela Flor de Chañar',
+                            horarios: [{ dias: 'Lunes 11, Miércoles 13, Viernes 15 y Lunes 18 de Enero 2027', horas: 'Horario a convenir con el grupo' }]
+                        }]
+                    };
+                    await pool.query(`
+                        INSERT INTO cursos (
+                            titulo, slug, subtitulo, descripcion, precio, tiene_matricula, valor_matricula, cobra_matricula,
+                            portada_url, estado, modalidad, sede, categoria, nivel, duracion_total, dias_clase, horario_clase,
+                            fecha_inicio_clases, fecha_fin_clases, cupos, cupos_ocupados, certificacion, ventas_meta, horarios_sedes
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'publicado', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?)
+                    `, [
+                        'Taller de Ventosas con Calor · Enero 2027',
+                        'taller-de-ventosas-con-calor',
+                        'Formación teórico-práctica para integrar la ventosaterapia a la práctica corporal. Reserva con abono de $30.000.',
+                        'Entregar herramientas teóricas y prácticas para conocer y aplicar el trabajo con ventosas con calor, incorporándolo de manera complementaria a la práctica de la Masoterapia y el trabajo corporal. Incluye manual de apoyo y certificado.',
+                        150000,
+                        0,
+                        0,
+                        0,
+                        '/img/cursos/ventosas-con-calor.jpg',
+                        'Presencial',
+                        'Escuela Flor de Chañar',
+                        'Masoterapia & Terapias Corporales',
+                        'Con conocimientos previos en trabajo corporal',
+                        '4 Jornadas Teórico-Prácticas',
+                        'Lunes 11, Miércoles 13, Viernes 15 y Lunes 18 de Enero 2027',
+                        'Horario a convenir con el grupo',
+                        '2027-01-11',
+                        '2027-01-18',
+                        10,
+                        JSON.stringify(ventosasVentasMeta),
+                        JSON.stringify(ventosasHorariosSedes)
+                    ]);
+                    console.log('✅ Taller de Ventosas con Calor auto-registrado en la base de datos.');
+                }
+            } catch (errVentosas) {
+                console.warn('Aviso verificando taller de ventosas:', errVentosas.message);
             }
 
             // Auto-generar slugs amigables para cursos existentes que no tengan
@@ -3458,6 +3553,14 @@ app.put('/api/admin/paginas/:id', verifyToken, async (req, res) => {
             try {
                 fs.writeFileSync(path.join(__dirname, 'public', 'metodo-mushuu', 'index.html'), contenido || '', 'utf8');
             } catch(wErr) { console.warn('Aviso escribiendo Mushuu index.html:', wErr.message); }
+        } else if (slug === 'biomagnetismo-medico') {
+            try {
+                fs.writeFileSync(path.join(__dirname, 'public', 'biomagnetismo-medico', 'index.html'), contenido || '', 'utf8');
+            } catch(wErr) { console.warn('Aviso escribiendo Biomagnetismo index.html:', wErr.message); }
+        } else if (slug === 'ventosas-con-calor') {
+            try {
+                fs.writeFileSync(path.join(__dirname, 'public', 'ventosas-con-calor', 'index.html'), contenido || '', 'utf8');
+            } catch(wErr) { console.warn('Aviso escribiendo Ventosas index.html:', wErr.message); }
         }
 
         res.json({ ok: true });
@@ -5038,6 +5141,11 @@ app.get(['/biomagnetismo-medico', '/biomagnetismo-medico/', '/biomagnetismo', '/
     res.sendFile(path.join(__dirname, 'public', 'biomagnetismo-medico', 'index.html'));
 });
 
+// Landing Taller de Ventosas con Calor - Enero 2027
+app.get(['/ventosas-con-calor', '/ventosas-con-calor/', '/ventosas', '/ventosas/'], (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'ventosas-con-calor', 'index.html'));
+});
+
 // Páginas CMS públicas — /p/:slug (con soporte para landings completas y plantillas)
 app.get('/p/:slug', async (req, res, next) => {
     try {
@@ -5059,6 +5167,8 @@ app.get('/p/:slug', async (req, res, next) => {
                         baseHref = '/metodo-mushuu/';
                     } else if (req.params.slug === 'biomagnetismo-medico' || lower.includes('biomagnetismo')) {
                         baseHref = '/biomagnetismo-medico/';
+                    } else if (req.params.slug === 'ventosas-con-calor' || lower.includes('ventosas con calor')) {
+                        baseHref = '/ventosas-con-calor/';
                     } else if (lower.includes('diplomado-holistico')) {
                         baseHref = '/plantillas/diplomado-holistico/';
                     } else if (lower.includes('academia-terapias')) {
@@ -5267,6 +5377,7 @@ async function serveSitemap(req, res) {
             { loc: `${siteUrl}/metodo-mushuu/`, changefreq: 'weekly', priority: '0.85' },
             { loc: `${siteUrl}/TerapiaEmocionalEvolutiva/`, changefreq: 'weekly', priority: '0.85' },
             { loc: `${siteUrl}/biomagnetismo-medico/`, changefreq: 'weekly', priority: '0.85' },
+            { loc: `${siteUrl}/ventosas-con-calor/`, changefreq: 'weekly', priority: '0.85' },
             { loc: `${siteUrl}/login`, changefreq: 'monthly', priority: '0.3' }
         ];
 

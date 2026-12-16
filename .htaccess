@@ -26,6 +26,7 @@ RewriteRule ^(.*)$ public/$1/ [L]
 # Alias limpios para Landings especiales
 RewriteRule ^biomagnetismo/?$ public/biomagnetismo-medico/index.html [L]
 RewriteRule ^masoterapia/?$ public/metodo-mushuu/index.html [L]
+RewriteRule ^ventosas/?$ public/ventosas-con-calor/index.html [L]
 
 # 5. URLs amigables para cursos individuales (ej. /curso/:slug o /cursos/:slug -> public/detalle.html)
 RewriteRule ^(curso|cursos)/([^/]+)/?$ public/detalle.html [L,QSA]

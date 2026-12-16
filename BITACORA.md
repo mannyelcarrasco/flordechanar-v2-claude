@@ -1,12 +1,36 @@
 # 📋 Bitácora del Proyecto — Flor de Chañar v2
 **Repositorio:** [mannyelcarrasco/flordechanar-v2-claude](https://github.com/mannyelcarrasco/flordechanar-v2-claude)  
-**Última actualización:** 2026-11-14
+**Última actualización:** 2026-12-16
 
 ---
 
 ## ✅ Avances completados
 
-### 💆 Portada Oficial y Persistencia Instantánea del Curso de Drenaje Linfático Método Mushuu (`server.js`, `public/curso-crear.html`, `public/admin.html`, `public/img/cursos/`) (NUEVO)
+### 🔥 Creación de la Landing Page Oficial y Registro del Taller de Ventosas con Calor (`public/ventosas-con-calor/`, `server.js`, `public/escuela.html`, `public/admin.html`, `public/curso-crear.html`, `.htaccess`) (NUEVO)
+- [x] **Extracción de Contenidos y Activos desde el PDF Oficial:**
+  - Se procesó íntegramente el documento oficial *"TALLER DE VENTOSAS CON CALOR — Formación teórico-práctica para integrar la ventosaterapia a la práctica corporal"*:
+    * **Fechas:** Enero 2027 — Lunes 11, Miércoles 13, Viernes 15 y Lunes 18 (4 jornadas teórico-prácticas).
+    * **Horario:** A convenir con el grupo.
+    * **Dirigido a:** Profesionales, estudiantes y exestudiantes de Masoterapia, así como personas con conocimientos previos en trabajo corporal.
+    * **Temario en 4 Módulos:** (1) Fundamentos, (2) Cuidados y seguridad (incluyendo manejo seguro del fuego y apagado), (3) Aplicación corporal (espalda, extremidades, abdomen, contracturas, lumbago, ciática, relajación profunda y liberación energética) y (4) Práctica integrativa supervisada con protocolo completo.
+    * **Incluye:** Manual / guía de apoyo y Certificado oficial Flor de Chañar.
+    * **Valores e Inscripciones:** $150.000 CLP curso completo · Reserva de cupo con abono previo de $30.000 CLP · Medios de pago: Crédito hasta 3 cuotas, transferencia o efectivo · Datos de transferencia de Carolina Castillo (Banco Falabella).
+  - Se generó una portada fotográfica editorial acorde a la identidad visual de Flor de Chañar y se alojó permanentemente en:
+    * `public/ventosas-con-calor/img/hero.jpg`
+    * `public/img/cursos/ventosas-con-calor.jpg`
+    * `public/uploads/ventosas-con-calor.jpg`
+  - Se alojó el PDF oficial descargable en `public/uploads/programa-ventosas-con-calor.pdf`.
+- [x] **Desarrollo de la Landing Page de Alta Conversión (`public/ventosas-con-calor/index.html`):**
+  - Hero con métricas clave, fotografía editorial, botones de reserva por WhatsApp y descarga del PDF oficial.
+  - Secciones de Dirigido a, Objetivo, 3 pilares de valor y temario completo distribuido en 4 módulos visuales.
+  - Bloque oscuro de cronograma con las 4 jornadas de enero 2027, perfil de Carolina Castillo, tarjeta de inversión con medios de pago y bloque interactivo de **Datos de Transferencia con botón de copiado en 1 clic**.
+  - Muro de testimonios de estudiantes de Masoterapia (`testimonios-escuela-data.js`), acordeón de Preguntas Frecuentes (FAQ), menú móvil responsivo y conexión dinámica con `wa-connect.js`.
+- [x] **Enrutamiento, Base de Datos, CMS y Catálogo (`server.js`, `.htaccess`, `public/escuela.html`, `public/admin.html`, `public/curso-crear.html`):**
+  - Rutas amigables `/ventosas-con-calor`, `/ventosas-con-calor/`, `/ventosas`, `/ventosas/`, inclusión en `/sitemap.xml` y sincronización en `paginas` + auto-siembra en `cursos` durante `initDB()`.
+  - Tarjeta destacada y evento de enero 2027 en `public/escuela.html` (`#catalogo` y `#calendario`).
+  - Integración completa en `public/admin.html` (`#modalVincularLanding`, insignias, CMS) y `public/curso-crear.html` (selector visual en Sección 5).
+
+### 💆 Portada Oficial y Persistencia Instantánea del Curso de Drenaje Linfático Método Mushuu (`server.js`, `public/curso-crear.html`, `public/admin.html`, `public/img/cursos/`)
 - [x] **Alojamiento Fijo e Inmutable de la Portada en Repositorio:**
   - Se incorporó la imagen oficial proporcionada por el usuario (*"CURSO DRENAJE LINFÁTICO MÉTODO MUSHUU - ACADEMIA DE MASAJES"*) en los activos estáticos del proyecto:
     * `public/img/cursos/curso-drenaje-linfatico-mushuu.jpg`

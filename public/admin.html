@@ -1908,6 +1908,20 @@ ORDER BY u.user_registered;</pre>
                 </div>
             </label>
 
+            <!-- Opción 5: Taller de Ventosas con Calor -->
+            <label class="landing-radio-card" style="display:flex;gap:0.75rem;align-items:flex-start;padding:0.75rem;border:1.5px solid #E2E8F0;border-radius:10px;cursor:pointer;transition:all .15s">
+                <input type="radio" name="landingOptRadio" value="/ventosas-con-calor/" onchange="onRadioLandingChange()" style="margin-top:3px">
+                <div style="flex:1">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span style="font-weight:700;font-size:0.85rem;color:#1E293B">🔥 Ventosas con Calor (/ventosas-con-calor/)</span>
+                        <span style="font-size:0.65rem;font-weight:700;background:#FFF4EC;color:#C2592B;padding:1px 6px;border-radius:4px">PLANTILLA VENTOSAS</span>
+                    </div>
+                    <div style="font-size:0.74rem;color:#64748B;line-height:1.3;margin-top:2px">
+                        Landing del Taller de Ventosas con Calor (4 módulos, fechas Enero 2027, reserva con $30.000, datos de transferencia y PDF).
+                    </div>
+                </div>
+            </label>
+
             <!-- Opción 5: Otra / CMS -->
             <label class="landing-radio-card" style="display:flex;gap:0.75rem;align-items:flex-start;padding:0.75rem;border:1.5px solid #E2E8F0;border-radius:10px;cursor:pointer;transition:all .15s">
                 <input type="radio" name="landingOptRadio" value="custom" onchange="onRadioLandingChange()" style="margin-top:3px">
@@ -4132,6 +4146,8 @@ async function renderAdminCourses() {
                 landingLabel = '🌳 Terapia Emocional';
             } else if (landingUrl.includes('biomagnetismo')) {
                 landingLabel = '🧲 Biomagnetismo';
+            } else if (landingUrl.includes('ventosas')) {
+                landingLabel = '🔥 Ventosas con Calor';
             } else if (isCustomLanding) {
                 landingLabel = '📄 ' + landingUrl;
             }
@@ -4221,6 +4237,12 @@ function editarLandingDeCurso(landingUrl, cursoId, cursoTitulo, cursoSlug) {
     } else if (landingUrl.includes('TerapiaEmocionalEvolutiva') || landingUrl.includes('terapia-emocional')) {
         st(null, 'tpag');
         editarLandingOficial('terapia-emocional-evolutiva');
+    } else if (landingUrl.includes('biomagnetismo')) {
+        st(null, 'tpag');
+        editarLandingOficial('biomagnetismo-medico');
+    } else if (landingUrl.includes('ventosas')) {
+        st(null, 'tpag');
+        editarLandingOficial('ventosas-con-calor');
     } else if (landingUrl.includes('/p/')) {
         const slug = landingUrl.split('/p/')[1]?.split('?')[0]?.replace(/\/$/, '');
         st(null, 'tpag');
@@ -4264,6 +4286,10 @@ function abrirModalVincularLanding(id, titulo, landingUrl, slug) {
         if (customInput) customInput.value = '';
     } else if (normUrl.includes('biomagnetismo')) {
         radios.forEach(r => { r.checked = (r.value === '/biomagnetismo-medico/'); });
+        if (customBox) customBox.style.display = 'none';
+        if (customInput) customInput.value = '';
+    } else if (normUrl.includes('ventosas')) {
+        radios.forEach(r => { r.checked = (r.value === '/ventosas-con-calor/'); });
         if (customBox) customBox.style.display = 'none';
         if (customInput) customInput.value = '';
     } else {
@@ -4529,7 +4555,11 @@ async function cargarPlantillasCatalogo() {
 async function editarLandingOficial(templateId) {
     const slug = (templateId === 'diplomado-holistico' || templateId === 'tee' || templateId === 'terapia-emocional-evolutiva')
         ? 'terapia-emocional-evolutiva'
-        : 'metodo-mushuu';
+        : (templateId === 'biomagnetismo-medico' || templateId === 'biomagnetismo')
+            ? 'biomagnetismo-medico'
+            : (templateId === 'ventosas-con-calor' || templateId === 'ventosas')
+                ? 'ventosas-con-calor'
+                : 'metodo-mushuu';
 
     switchSubtabPaginas('gestor');
     if (!_pagLista.length) await pagCargarLista();
@@ -4724,6 +4754,10 @@ function _obtenerBaseHref(rawHtml, slug) {
         return '/TerapiaEmocionalEvolutiva/';
     } else if (s === 'metodo-mushuu' || lower.includes('método mushuu') || lower.includes('metodo mushuu') || lower.includes('masoterapia')) {
         return '/metodo-mushuu/';
+    } else if (s === 'biomagnetismo-medico' || lower.includes('biomagnetismo')) {
+        return '/biomagnetismo-medico/';
+    } else if (s === 'ventosas-con-calor' || lower.includes('ventosas con calor')) {
+        return '/ventosas-con-calor/';
     } else if (lower.includes('diplomado-holistico')) {
         return '/plantillas/diplomado-holistico/';
     } else if (lower.includes('academia-terapias')) {
@@ -5195,9 +5229,9 @@ function pagRenderLista(lista) {
     cont.innerHTML = lista.map(p => {
         const fecha = p.actualizado_en ? new Date(p.actualizado_en).toLocaleDateString('es-CL',{day:'2-digit',month:'short'}) : '';
         const esPub = p.estado === 'publicado';
-        const esOficial = p.slug === 'terapia-emocional-evolutiva' || p.slug === 'metodo-mushuu';
+        const esOficial = p.slug === 'terapia-emocional-evolutiva' || p.slug === 'metodo-mushuu' || p.slug === 'biomagnetismo-medico' || p.slug === 'ventosas-con-calor';
         const slugDisplay = esOficial
-            ? (p.slug === 'terapia-emocional-evolutiva' ? '/TerapiaEmocionalEvolutiva/' : '/metodo-mushuu/')
+            ? (p.slug === 'terapia-emocional-evolutiva' ? '/TerapiaEmocionalEvolutiva/' : (p.slug === 'metodo-mushuu' ? '/metodo-mushuu/' : (p.slug === 'biomagnetismo-medico' ? '/biomagnetismo-medico/' : '/ventosas-con-calor/')))
             : `/p/${p.slug}`;
         const oficialBadge = esOficial
             ? `<span style="background:#EDE9FE;color:#6B21A8;border:1px solid #DDD6FE;border-radius:4px;font-size:.65rem;font-weight:700;padding:1px 5px;margin-left:5px">🌟 OFICIAL</span>`
@@ -5257,8 +5291,8 @@ function pagMostrarEditor(p) {
                     <i class="ph ph-magic-wand"></i> Mejorar con IA
                 </button>
                 <button type="button" class="btn bo btn-sm" onclick="iaOpen()" style="color:#7C3AED;border-color:#DDD6FE"><i class="ph ph-sidebar"></i> Cajón IA</button>
-                ${p ? `<a href="${(p.slug==='terapia-emocional-evolutiva'?'/TerapiaEmocionalEvolutiva/':(p.slug==='metodo-mushuu'?'/metodo-mushuu/':'/p/'+p.slug))}" target="_blank" class="btn bo btn-sm" style="color:#0284C7;border-color:#BAE6FD"><i class="ph ph-eye"></i> Ver en vivo</a>` : ''}
-                ${(p && (p.slug==='terapia-emocional-evolutiva'||p.slug==='metodo-mushuu')) ? '' : `<button type="button" class="btn bd btn-sm" onclick="pagEliminar()" ${!p?'disabled':''}><i class="ph ph-trash"></i></button>`}
+                ${p ? `<a href="${(p.slug==='terapia-emocional-evolutiva'?'/TerapiaEmocionalEvolutiva/':(p.slug==='metodo-mushuu'?'/metodo-mushuu/':(p.slug==='biomagnetismo-medico'?'/biomagnetismo-medico/':(p.slug==='ventosas-con-calor'?'/ventosas-con-calor/':'/p/'+p.slug))))}" target="_blank" class="btn bo btn-sm" style="color:#0284C7;border-color:#BAE6FD"><i class="ph ph-eye"></i> Ver en vivo</a>` : ''}
+                ${(p && (p.slug==='terapia-emocional-evolutiva'||p.slug==='metodo-mushuu'||p.slug==='biomagnetismo-medico'||p.slug==='ventosas-con-calor')) ? '' : `<button type="button" class="btn bd btn-sm" onclick="pagEliminar()" ${!p?'disabled':''}><i class="ph ph-trash"></i></button>`}
                 <button type="button" class="btn bp btn-sm" onclick="pagGuardar()" id="pagBtnGuardar" style="background:#7C3AED;border-color:#7C3AED"><i class="ph ph-floppy-disk"></i> Guardar</button>
             </div>
         </div>
@@ -5515,7 +5549,7 @@ async function pagGuardar() {
         const msg = document.getElementById('pagSaveMsg');
         if (msg) {
             const slugVal = data.slug || slug;
-            const viewUrl = (slugVal === 'terapia-emocional-evolutiva') ? '/TerapiaEmocionalEvolutiva/' : ((slugVal === 'metodo-mushuu') ? '/metodo-mushuu/' : `/p/${slugVal}`);
+            const viewUrl = (slugVal === 'terapia-emocional-evolutiva') ? '/TerapiaEmocionalEvolutiva/' : ((slugVal === 'metodo-mushuu') ? '/metodo-mushuu/' : ((slugVal === 'biomagnetismo-medico') ? '/biomagnetismo-medico/' : ((slugVal === 'ventosas-con-calor') ? '/ventosas-con-calor/' : `/p/${slugVal}`)));
             msg.style.display = 'block';
             msg.innerHTML = `<div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:8px;padding:.55rem .9rem;font-size:.82rem;color:#065F46">
                 ✅ Guardado con éxito — <a href="${viewUrl}" target="_blank" style="color:#065F46;font-weight:700;text-decoration:underline">Ver página pública →</a></div>`;

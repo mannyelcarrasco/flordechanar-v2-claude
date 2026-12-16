@@ -798,6 +798,25 @@
                         </div>
                     </div>
 
+                    <!-- Opción 4: Taller de Ventosas con Calor -->
+                    <div class="landing-card-opt" id="optLandingVentosas" onclick="selectLandingOption('/ventosas-con-calor/')" style="background:#fff; border:2px solid #E2E8F0; border-radius:10px; padding:0.9rem; cursor:pointer; transition:all .2s; position:relative;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.35rem;">
+                            <span style="font-weight:700; font-size:0.88rem; color:#1E293B;">🔥 Ventosas con Calor</span>
+                            <span class="badge" style="background:#FFF4EC; color:#C2592B; font-size:0.65rem; font-weight:700; padding:2px 6px; border-radius:4px;">OFICIAL</span>
+                        </div>
+                        <div style="font-size:0.74rem; color:#64748B; line-height:1.35; margin-bottom:0.75rem;">
+                            Landing para el Taller de Ventosas con Calor (4 módulos, fechas Enero 2027, datos de transferencia, PDF y testimonios).
+                        </div>
+                        <div style="display:flex; gap:0.35rem; align-items:center; border-top:1px solid #F1F5F9; padding-top:0.5rem;">
+                            <a href="/ventosas-con-calor/" target="_blank" onclick="event.stopPropagation()" class="btn bo btn-sm" style="flex:1; font-size:0.72rem; padding:0.25rem 0.4rem; justify-content:center; color:#0284C7;">
+                                <i class="ph ph-eye"></i> Ver
+                            </a>
+                            <a href="admin.html?tab=paginas&edit=ventosas-con-calor" target="_blank" onclick="event.stopPropagation()" class="btn bo btn-sm" style="flex:1; font-size:0.72rem; padding:0.25rem 0.4rem; justify-content:center; color:#7C3AED; background:#FAF5FF;">
+                                <i class="ph ph-pencil"></i> Editar
+                            </a>
+                        </div>
+                    </div>
+
                     <!-- Opción 4: Estándar Escuela -->
                     <div class="landing-card-opt" id="optLandingStandard" onclick="selectLandingOption('')" style="background:#fff; border:2px solid #E2E8F0; border-radius:10px; padding:0.9rem; cursor:pointer; transition:all .2s; position:relative;">
                         <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.35rem;">
@@ -2477,7 +2496,7 @@ function selectLandingOption(val) {
     if (!input) return;
 
     if (val === 'custom') {
-        if (input.value === '/metodo-mushuu/' || input.value === '/TerapiaEmocionalEvolutiva/' || input.value === '/biomagnetismo-medico/') {
+        if (input.value === '/metodo-mushuu/' || input.value === '/TerapiaEmocionalEvolutiva/' || input.value === '/biomagnetismo-medico/' || input.value === '/ventosas-con-calor/') {
             input.value = '';
         }
         input.focus();
@@ -2499,10 +2518,11 @@ function updateLandingCardsHighlight() {
     const cardMushuu = document.getElementById('optLandingMushuu');
     const cardTee = document.getElementById('optLandingTee');
     const cardBio = document.getElementById('optLandingBio');
+    const cardVentosas = document.getElementById('optLandingVentosas');
     const cardStd = document.getElementById('optLandingStandard');
     const cardCust = document.getElementById('optLandingCustom');
 
-    [cardMushuu, cardTee, cardBio, cardStd, cardCust].forEach(c => {
+    [cardMushuu, cardTee, cardBio, cardVentosas, cardStd, cardCust].forEach(c => {
         if (c) {
             c.style.borderColor = '#E2E8F0';
             c.style.boxShadow = 'none';
@@ -2526,6 +2546,9 @@ function updateLandingCardsHighlight() {
     } else if (val === '/biomagnetismo-medico/' || val === '/biomagnetismo-medico' || val.includes('biomagnetismo')) {
         activeStyle(cardBio);
         if (ind) ind.textContent = '🧲 Biomagnetismo Médico (/biomagnetismo-medico/)';
+    } else if (val === '/ventosas-con-calor/' || val === '/ventosas-con-calor' || val.includes('ventosas')) {
+        activeStyle(cardVentosas);
+        if (ind) ind.textContent = '🔥 Ventosas con Calor (/ventosas-con-calor/)';
     } else if (!val) {
         activeStyle(cardStd);
         const slug = document.getElementById('courseSlug')?.value.trim();

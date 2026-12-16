@@ -601,6 +601,39 @@
                 </div>
             `;
 
+            const ventosasCardHtml = `
+                <div class="course-card">
+                    <div class="c-image" style="cursor: pointer;" onclick="location.href='/ventosas-con-calor/'">
+                        <img src="/img/cursos/ventosas-con-calor.jpg" alt="Taller de Ventosas con Calor" loading="lazy" onerror="this.onerror=null;this.src='/ventosas-con-calor/img/hero.jpg'">
+                    </div>
+                    <div class="c-content">
+                        <div class="c-meta" style="flex-wrap:wrap;gap:0.35rem">
+                            <div style="display:flex;gap:0.35rem;flex-wrap:wrap">
+                                <span class="badge" style="text-transform:uppercase">TEÓRICO-PRÁCTICO</span>
+                                <span class="badge" style="background:#FFF4EC;color:#C2592B;text-transform:uppercase"><i class="ph ph-fire"></i> Cupos Limitados</span>
+                            </div>
+                            <span style="font-size: 0.8rem; color: var(--color-text-light);"><i class="ph ph-chalkboard-teacher"></i> Carolina Castillo</span>
+                        </div>
+                        <h3 style="cursor:pointer" onclick="location.href='/ventosas-con-calor/'">Taller de Ventosas con Calor · Enero 2027</h3>
+                        <div style="font-size:0.86rem;color:var(--color-primary);font-weight:600;margin-bottom:0.35rem;line-height:1.35">Formación teórico-práctica para integrar la ventosaterapia a la práctica corporal.</div>
+                        <p>4 jornadas prácticas (espalda, extremidades, abdomen, lumbago, ciática y manejo seguro del fuego). Incluye manual de apoyo y certificado.</p>
+                        <div style="font-size:0.8rem;color:var(--color-text-light);margin-top:0.5rem;display:flex;flex-direction:column;gap:0.4rem;">
+                            <div>
+                                <div style="font-weight:600;color:var(--color-primary)"><i class="ph ph-calendar-blank"></i> 11, 13, 15 y 18 de Enero 2027</div>
+                                <div style="padding-left:1.2rem;font-size:0.75rem">Horario a convenir con el grupo • Crédito hasta 3 cuotas</div>
+                            </div>
+                        </div>
+                        <div class="c-footer" style="margin-top:1rem">
+                            <div>
+                                <span style="font-weight:800;color:var(--color-primary);font-size:1rem">$150.000</span>
+                                <div style="font-size:0.72rem;font-weight:700;color:#475569;margin-top:0.15rem">Reserva con abono $30.000</div>
+                            </div>
+                            <a href="/ventosas-con-calor/" style="color: var(--color-primary); font-weight: 600;">Ver detalles <i class="ph ph-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </div>
+            `;
+
             try {
                 const res = await fetch('/api/cursos');
                 const cursos = await res.json();
@@ -768,8 +801,13 @@
                 if (!hasBio) {
                     grid.innerHTML += bioCardHtml;
                 }
+                // Si Taller de Ventosas con Calor no vino en el listado de la DB, asegurar su renderizado
+                const hasVentosas = cursos.some(c => (c.slug && c.slug.includes('ventosas')) || (c.titulo && c.titulo.toLowerCase().includes('ventosas')));
+                if (!hasVentosas) {
+                    grid.innerHTML += ventosasCardHtml;
+                }
             } catch(e) {
-                grid.innerHTML = teeCardHtml + bioCardHtml;
+                grid.innerHTML = teeCardHtml + bioCardHtml + ventosasCardHtml;
             }
             loadPublicCalendar();
 
@@ -911,6 +949,36 @@
                         cupos_disponibles: 6,
                         descripcion: 'Curso intensivo presencial de 15 horas cronológicas (5 días). Restaura el equilibrio del pH y estimula la autocuración con imanes.',
                         portada_url: '/img/cursos/biomagnetismo-medico-calama.jpg'
+                    });
+                }
+                // Garantizar presencia de Taller de Ventosas con Calor en el calendario público
+                if (!_pubCalItems.some(it => (it.titulo && it.titulo.toLowerCase().includes('ventosas')) || (it.slug && it.slug.includes('ventosas')))) {
+                    _pubCalItems.push({
+                        id: 'ventosas-calor-2027',
+                        tipo: 'taller',
+                        titulo: 'Taller de Ventosas con Calor · Enero 2027',
+                        slug: 'taller-de-ventosas-con-calor',
+                        url: '/ventosas-con-calor/',
+                        fecha_inicio: '2027-01-11',
+                        fecha_fin: '2027-01-18',
+                        fecha_inicio_clases: '2027-01-11',
+                        fecha_fin_clases: '2027-01-18',
+                        hora_inicio: '',
+                        hora_fin: '',
+                        horario_clase: 'Horario a convenir con el grupo',
+                        dias_clase: 'Lunes 11, Miércoles 13, Viernes 15 y Lunes 18 de Enero 2027',
+                        modalidad: 'Presencial',
+                        sede: 'Escuela Flor de Chañar',
+                        sedes_array: ['Escuela Flor de Chañar'],
+                        profesor_nombre: 'Carolina Castillo',
+                        precio: 150000,
+                        tiene_matricula: 0,
+                        valor_matricula: 0,
+                        cupos: 10,
+                        cupos_ocupados: 0,
+                        cupos_disponibles: 10,
+                        descripcion: 'Formación teórico-práctica de 4 jornadas para integrar la ventosaterapia con calor a la práctica corporal. Reserva con abono de $30.000. Incluye manual y certificado.',
+                        portada_url: '/img/cursos/ventosas-con-calor.jpg'
                     });
                 }
                 renderPublicMonthPills();
