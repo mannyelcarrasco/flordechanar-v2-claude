@@ -6,7 +6,22 @@
 
 ## ✅ Avances completados
 
-### ✅ Marcado de Cursos "Ya Realizados" y Ordenamiento Automático al Final (`server.js`, `public/admin.html`, `public/curso-crear.html`, `public/escuela.html`, `public/profesor.html`, `public/dashboard.html`, `public/detalle.html`) (NUEVO)
+### 📋 Duplicación de Cursos (Nuevas Fechas / Sedes) y Estado "Ya Realizado", Fechas y Valores por Sede (`server.js`, `public/admin.html`, `public/curso-crear.html`, `public/escuela.html`, `public/detalle.html`, `public/profesor.html`) (NUEVO)
+- [x] **Duplicación Inteligente de Cursos (`POST /api/cursos/:id/duplicar` en `server.js`):**
+  - Permite clonar un curso existente para montar una nueva edición/fecha o dictarlo en otra sede manteniendo por defecto el profesor, descripción, portada, PDF, testimonios, funnel, módulos/lecciones y planes.
+  - **Cohorte 100% limpia de estudiantes:** la copia inicia siempre con `0` estudiantes inscritos (no copia inscripciones, progreso, intentos ni clases en vivo de la cohorte anterior), `cupos_ocupados = 0`, `cupos_agotados_forzado = 0`, `realizado = 0`, `atendia_event_id = NULL` y un nuevo `slug` SEO único autogenerado.
+  - Permite sobrescribir al vuelo: título, sede, fechas (`fecha_inicio_clases`, `fecha_fin_clases`, `fecha_inicio_ventas`), valores (`precio`, `precio_mensual`, `tiene_matricula`, `valor_matricula`, `cobra_matricula`), `cupos`, `profesor_id`, estado inicial (`borrador`/`publicado`/`interno`) y si conservar o no la landing personalizada.
+- [x] **Modal de Duplicación en Admin y Accesos Directos (`public/admin.html`, `public/curso-crear.html`, `public/profesor.html`):**
+  - En `admin.html`: botón `📋 Duplicar` por curso y modal `#modalDuplicarCurso` completo con selector de sedes globales, fechas, precios, matrícula, cupos, profesor y opciones de qué copiar (*Duplicar aquí* o *Duplicar y Abrir Editor*).
+  - En `curso-crear.html` y `profesor.html`: botón directo `Duplicar` para lanzar una nueva edición/sede y abrir el editor inmediatamente.
+- [x] **Estado "Ya Realizado", Fechas y Valor Opcional por Sede (`PATCH /api/cursos/:id/sede-realizado`, `horarios_sedes`):**
+  - Cada sede dentro de `horarios_sedes.sedes[]` ahora admite `realizado`, `fecha_inicio`, `fecha_fin` y `precio` opcional (100% retrocompatible).
+  - **Regla automática de orden:** si un curso tiene varias sedes (ej. *Calama* ya realizada y *La Serena* pendiente), el curso permanece **arriba** en el catálogo con Calama marcada `✓ Calama · Realizado` y La Serena activa; cuando **todas** sus sedes se marcan como realizadas, el curso completo baja automáticamente a la sección *"Cursos y Talleres Ya Realizados"*.
+  - En `admin.html`: cada sede en la tabla de cursos es una píldora interactiva de 1 clic para alternar `realizado` por sede.
+  - En `curso-crear.html`: cada tarjeta de sede incluye casilla `Ya realizado en esta sede`, fecha inicio/término propia y valor CLP opcional con auto-sincronización hacia el estado general del curso.
+  - En `escuela.html` (Catálogo y Calendario) y `detalle.html`: ordenamiento de sedes activas antes que realizadas, insignias diferenciadas por sede, despliegue de fechas/precios por sede y generación automática de entradas independientes por sede en `GET /api/calendario/publico` cuando existen fechas o estados distintos entre sedes.
+
+### ✅ Marcado de Cursos "Ya Realizados" y Ordenamiento Automático al Final (`server.js`, `public/admin.html`, `public/curso-crear.html`, `public/escuela.html`, `public/profesor.html`, `public/dashboard.html`, `public/detalle.html`)
 - [x] **Base de Datos y API Backend (`server.js`):**
   - Se agregó la columna `realizado BOOLEAN DEFAULT FALSE` a la tabla `cursos` tanto en `CREATE TABLE` como en la migración automática (`ALTER TABLE`) dentro de `initDB()`.
   - Se creó el endpoint rápido `PATCH /api/cursos/:id/realizado` (autorizado para `admin` y `profesor`) para marcar o desmarcar en 1 clic si un curso ya fue realizado.

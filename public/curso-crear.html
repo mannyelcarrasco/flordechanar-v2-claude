@@ -161,6 +161,7 @@
     <a href="javascript:goBack()" class="hdr-back"><i class="ph ph-arrow-left"></i> Volver</a>
     <div class="hdr-title">Crear Nuevo Curso</div>
     <div class="hdr-r">
+        <button class="btn bo" id="duplicateBtn" style="display:none; border-color: #0284C7; color: #0284C7; background:#F0F9FF;" onclick="duplicarCursoActual()" title="Crear una copia limpia para otra fecha o sede (sin estudiantes)"><i class="ph ph-copy"></i> Duplicar</button>
         <button class="btn bo" id="deleteBtn" style="display:none; border-color: #EF4444; color: #EF4444;" onclick="deleteCourse()"><i class="ph ph-trash"></i> Eliminar</button>
         <button class="btn bp" id="btnGuardarCambios" style="display:none; background:#16A34A; border-color:#16A34A; font-weight:700;" onclick="guardarCambiosCurso()"><i class="ph-bold ph-floppy-disk"></i> Guardar Cambios</button>
         <button class="btn bo" onclick="saveDraft()"><i class="ph ph-eye-slash"></i> Despublicar / Borrador</button>
@@ -2094,6 +2095,8 @@ window.addEventListener('load', async () => {
         currentCourseId = id;
         document.querySelector('.hdr-title').textContent = 'Editar Curso';
         document.getElementById('deleteBtn').style.display = 'inline-flex';
+        const dupBtn = document.getElementById('duplicateBtn');
+        if (dupBtn) dupBtn.style.display = 'inline-flex';
 
         const token = localStorage.getItem('token');
         if (!token) {
@@ -2960,6 +2963,41 @@ async function publishCourse(estadoFinal = 'publicado') {
     }
 }
 
+async function duplicarCursoActual() {
+    if (!currentCourseId) return;
+    const origTitulo = document.getElementById('courseTitle').value.trim() || 'Curso';
+    const nuevoTitulo = prompt('Título para la nueva edición o sede (se copiará con 0 estudiantes y 0 cupos ocupados):', origTitulo + ' (Nueva Edición)');
+    if (!nuevoTitulo || !nuevoTitulo.trim()) return;
+    const nuevaSede = prompt('¿Deseas asignarlo a una nueva sede específica? (Ej: La Serena o Calama. Déjalo vacío para mantener las sedes actuales):', '');
+    if (nuevaSede === null) return;
+
+    try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('/api/cursos/' + currentCourseId + '/duplicar', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({
+                titulo: nuevoTitulo.trim(),
+                nueva_sede: nuevaSede.trim(),
+                estado: 'borrador',
+                copiar_temario: true,
+                copiar_planes: true,
+                copiar_ventas_meta: true,
+                mantener_landing_personalizada: false
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Error al duplicar');
+        showToast(`✅ Curso duplicado (${data.modulos_copiados || 0} módulos). Abriendo nueva copia...`);
+        setTimeout(() => { window.location.href = 'curso-crear.html?id=' + data.id; }, 900);
+    } catch (e) {
+        showToast('⚠️ ' + (e.message || 'No se pudo duplicar el curso'));
+    }
+}
+
 async function deleteCourse() {
     if(!confirm('¿Estás seguro de que deseas eliminar este curso y todo su progreso permanentemente?')) return;
     
@@ -3025,7 +3063,7 @@ function addSedeConfig() {
         showToast('Esta sede ya fue añadida.');
         return;
     }
-    horariosSedesData.sedes.push({ nombre: s, horarios: [] });
+    horariosSedesData.sedes.push({ nombre: s, horarios: [], realizado: false, fecha_inicio: '', fecha_fin: '', precio: '' });
     document.getElementById('nuevaSedeSelect').value = '';
     renderSedesConfig();
 }
@@ -3038,7 +3076,7 @@ async function addCustomSedeConfig() {
         return;
     }
     if (!horariosSedesData.sedes.some(x => x.nombre.toLowerCase() === s.toLowerCase())) {
-        horariosSedesData.sedes.push({ nombre: s, horarios: [] });
+        horariosSedesData.sedes.push({ nombre: s, horarios: [], realizado: false, fecha_inicio: '', fecha_fin: '', precio: '' });
         renderSedesConfig();
     }
     if (!todasSedesGlobales.some(x => (x.nombre || '').toLowerCase() === s.toLowerCase())) {
@@ -3078,6 +3116,27 @@ function removeSedeHorario(sIndex, hIndex) {
     renderSedesConfig();
 }
 
+function toggleSedeRealizadoInEditor(sIndex, checked) {
+    if (!horariosSedesData.sedes[sIndex]) return;
+    horariosSedesData.sedes[sIndex].realizado = Boolean(checked);
+
+    const todasRealizadas = horariosSedesData.sedes.length > 0 && horariosSedesData.sedes.every(s => Boolean(s.realizado));
+    const tieneOnline = Array.isArray(horariosSedesData.online) && horariosSedesData.online.length > 0;
+    const chkCurso = document.getElementById('courseRealizado');
+    if (chkCurso) {
+        if (todasRealizadas && !tieneOnline) {
+            chkCurso.checked = true;
+            syncCourseRealizadoBadge();
+            showToast('✅ Todas las sedes marcadas como realizadas — el curso completo bajará al final al guardar');
+        } else if (!todasRealizadas && chkCurso.checked) {
+            chkCurso.checked = false;
+            syncCourseRealizadoBadge();
+            showToast('🔄 Quedan sedes activas — el curso se mantendrá arriba en el catálogo al guardar');
+        }
+    }
+    renderSedesConfig();
+}
+
 function renderSedesConfig() {
     const container = document.getElementById('sedesConfigContainer');
     if(!container) return;
@@ -3086,19 +3145,43 @@ function renderSedesConfig() {
         return;
     }
     container.innerHTML = horariosSedesData.sedes.map((sede, sIndex) => {
+        const esDone = Boolean(sede.realizado);
         const hHtml = (sede.horarios || []).map((h, hIndex) => `
             <div style="display:flex;gap:.5rem;align-items:center;margin-bottom:.5rem">
-                <input type="text" class="fc" placeholder="Días (Ej: Lunes y Miércoles)" value="${h.dias}" onchange="horariosSedesData.sedes[${sIndex}].horarios[${hIndex}].dias = this.value">
-                <input type="text" class="fc" placeholder="Horas (Ej: 19:00 a 21:00 hrs)" value="${h.horas}" onchange="horariosSedesData.sedes[${sIndex}].horarios[${hIndex}].horas = this.value">
+                <input type="text" class="fc" placeholder="Días (Ej: Lunes y Miércoles)" value="${h.dias || ''}" onchange="horariosSedesData.sedes[${sIndex}].horarios[${hIndex}].dias = this.value">
+                <input type="text" class="fc" placeholder="Horas (Ej: 19:00 a 21:00 hrs)" value="${h.horas || ''}" onchange="horariosSedesData.sedes[${sIndex}].horarios[${hIndex}].horas = this.value">
                 <button type="button" class="btn btn-sm" style="background:#FEE2E2;color:#EF4444" onclick="removeSedeHorario(${sIndex}, ${hIndex})"><i class="ph ph-trash"></i></button>
             </div>
         `).join('');
         
         return `
-        <div style="border:1px solid #E5E7EB;padding:1rem;border-radius:8px;background:#fff">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.65rem">
-                <h5 style="margin:0;font-size:.95rem;color:var(--color-primary)"><i class="ph ph-map-pin"></i> ${sede.nombre}</h5>
-                <button type="button" class="btn btn-sm" style="color:#EF4444;background:#FEE2E2" onclick="removeSedeConfig(${sIndex})"><i class="ph ph-trash"></i> Quitar Sede</button>
+        <div style="border:1.5px solid ${esDone ? '#CBD5E1' : '#E5E7EB'};padding:1rem;border-radius:10px;background:${esDone ? '#F8FAFC' : '#fff'};${esDone ? 'opacity:0.9' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem">
+                <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">
+                    <h5 style="margin:0;font-size:.95rem;color:${esDone ? '#475569' : 'var(--color-primary)'}"><i class="ph ph-map-pin"></i> ${sede.nombre}</h5>
+                    ${esDone ? '<span style="background:#E2E8F0;color:#334155;padding:2px 8px;border-radius:99px;font-size:.7rem;font-weight:700"><i class="ph-fill ph-check-circle"></i> Ya realizado en esta sede</span>' : '<span style="background:#DCFCE7;color:#166534;padding:2px 8px;border-radius:99px;font-size:.7rem;font-weight:700">● Sede activa</span>'}
+                </div>
+                <div style="display:flex;align-items:center;gap:.55rem;flex-wrap:wrap">
+                    <label style="display:inline-flex;align-items:center;gap:.35rem;cursor:pointer;font-size:.76rem;font-weight:700;color:${esDone ? '#334155' : '#475569'};background:${esDone ? '#E2E8F0' : '#F1F5F9'};border:1px solid #CBD5E1;padding:.28rem .65rem;border-radius:99px;margin:0">
+                        <input type="checkbox" ${esDone ? 'checked' : ''} onchange="toggleSedeRealizadoInEditor(${sIndex}, this.checked)" style="width:14px;height:14px;accent-color:#475569;cursor:pointer">
+                        Ya realizado en esta sede
+                    </label>
+                    <button type="button" class="btn btn-sm" style="color:#EF4444;background:#FEE2E2" onclick="removeSedeConfig(${sIndex})"><i class="ph ph-trash"></i> Quitar Sede</button>
+                </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.55rem;margin-bottom:.75rem;padding:.65rem;background:${esDone ? '#F1F5F9' : '#F8FAFC'};border-radius:8px;border:1px solid #E2E8F0">
+                <div>
+                    <label style="display:block;font-size:.7rem;font-weight:700;color:#475569;margin-bottom:.2rem">📅 Fecha inicio sede (opcional)</label>
+                    <input type="date" class="fc" style="padding:.38rem .55rem;font-size:.8rem;background:#fff" value="${sede.fecha_inicio || ''}" onchange="horariosSedesData.sedes[${sIndex}].fecha_inicio = this.value">
+                </div>
+                <div>
+                    <label style="display:block;font-size:.7rem;font-weight:700;color:#475569;margin-bottom:.2rem">🏁 Fecha término sede (opcional)</label>
+                    <input type="date" class="fc" style="padding:.38rem .55rem;font-size:.8rem;background:#fff" value="${sede.fecha_fin || ''}" onchange="horariosSedesData.sedes[${sIndex}].fecha_fin = this.value">
+                </div>
+                <div>
+                    <label style="display:block;font-size:.7rem;font-weight:700;color:#475569;margin-bottom:.2rem">💰 Valor sede CLP (opcional)</label>
+                    <input type="number" min="0" class="fc" style="padding:.38rem .55rem;font-size:.8rem;background:#fff" placeholder="Usar precio general" value="${sede.precio || ''}" onchange="horariosSedesData.sedes[${sIndex}].precio = this.value ? parseInt(this.value) : ''">
+                </div>
             </div>
             ${hHtml}
             <button type="button" class="btn btn-sec btn-sm" onclick="addSedeHorario(${sIndex})"><i class="ph ph-plus"></i> Añadir Horario en esta Sede (opcional)</button>

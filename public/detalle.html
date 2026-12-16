@@ -452,18 +452,30 @@
                     parsedHs = typeof c.horarios_sedes === 'string' ? JSON.parse(c.horarios_sedes) : c.horarios_sedes;
                 } catch(e) {}
             }
-            const sedesNames = (parsedHs && Array.isArray(parsedHs.sedes) && parsedHs.sedes.length > 0)
-                ? parsedHs.sedes.map(s => s.nombre).filter(Boolean)
-                : (c.sede ? c.sede.split(',').map(s => s.trim()).filter(Boolean) : []);
+            const fmtFechaSede = (iso) => {
+                if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(String(iso))) return '';
+                const [yy, mm, dd] = String(iso).slice(0, 10).split('-').map(Number);
+                const mNames = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+                return `${dd} ${mNames[mm - 1]} ${yy}`;
+            };
+            const sedesObjs = (parsedHs && Array.isArray(parsedHs.sedes) && parsedHs.sedes.length > 0)
+                ? [...parsedHs.sedes.filter(s => s && s.nombre)].sort((a, b) => Number(Boolean(a.realizado)) - Number(Boolean(b.realizado)))
+                : (c.sede ? c.sede.split(',').map(s => s.trim()).filter(Boolean).map(nombre => ({ nombre, horarios: [], realizado: Boolean(c.realizado) })) : []);
+            const sedesNames = sedesObjs.map(s => s.nombre);
 
             let badges = '';
             if(c.realizado) badges += `<span style="background:rgba(15,23,42,0.82);border:1px solid rgba(203,213,225,0.55);color:#F1F5F9;font-weight:700"><i class="ph-fill ph-check-circle"></i> Curso ya realizado</span>`;
             if(c.categoria) badges += `<span>${c.categoria}</span>`;
             if(c.nivel) badges += `<span>${c.nivel}</span>`;
             if(c.modalidad) badges += `<span>${c.modalidad}</span>`;
-            if(sedesNames.length > 0) {
-                sedesNames.forEach(sName => {
-                    badges += `<span style="background:rgba(245,158,11,0.28);border:1px solid rgba(251,191,36,0.55);color:#FEF3C7"><i class="ph ph-map-pin"></i> ${sName}</span>`;
+            if(sedesObjs.length > 0) {
+                sedesObjs.forEach(sObj => {
+                    const sDone = Boolean(c.realizado) || Boolean(sObj.realizado);
+                    if (sDone) {
+                        badges += `<span style="background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.5);color:#CBD5E1;text-decoration:line-through"><i class="ph-fill ph-check-circle" style="text-decoration:none"></i> ${sObj.nombre} (Realizado)</span>`;
+                    } else {
+                        badges += `<span style="background:rgba(245,158,11,0.28);border:1px solid rgba(251,191,36,0.55);color:#FEF3C7"><i class="ph ph-map-pin"></i> ${sObj.nombre}</span>`;
+                    }
                 });
                 const incSedeEl = document.getElementById('incSede');
                 const lblSedeEl = document.getElementById('lblSede');
@@ -480,12 +492,21 @@
                 extraInfo += `<div style="font-weight:600;color:#FDE68A;margin-top:.5rem"><i class="ph ph-laptop"></i> Clases Grabadas</div><div style="display:flex;align-items:center;gap:.5rem;padding-left:1.5rem;margin-top:.25rem;color:#F1F5F9">Disponible 24/7</div>`;
             }
             if (parsedHs && ((parsedHs.sedes && parsedHs.sedes.length > 0) || (parsedHs.online && parsedHs.online.length > 0))) {
-                if (parsedHs.sedes && parsedHs.sedes.length > 0) {
-                    parsedHs.sedes.forEach(sede => {
-                        extraInfo += `<div style="font-weight:600;color:#FDE68A;margin-top:.5rem"><i class="ph ph-map-pin"></i> ${sede.nombre}</div>`;
+                if (sedesObjs.length > 0) {
+                    sedesObjs.forEach(sede => {
+                        const sDone = Boolean(c.realizado) || Boolean(sede.realizado);
+                        const fIni = fmtFechaSede(sede.fecha_inicio);
+                        const fFin = fmtFechaSede(sede.fecha_fin);
+                        const fTxt = fIni ? (fFin && fFin !== fIni ? `${fIni} al ${fFin}` : fIni) : '';
+                        const pTxt = (sede.precio && Number(sede.precio) > 0 && Number(sede.precio) !== Number(c.precio))
+                            ? ` · $${Number(sede.precio).toLocaleString('es-CL')}` : '';
+                        extraInfo += `<div style="font-weight:600;color:${sDone ? '#CBD5E1' : '#FDE68A'};margin-top:.5rem;${sDone ? 'opacity:0.78' : ''}"><i class="ph ${sDone ? 'ph-check-circle' : 'ph-map-pin'}"></i> <span style="${sDone ? 'text-decoration:line-through' : ''}">${sede.nombre}</span>${sDone ? ' <span style="background:rgba(15,23,42,0.75);color:#E2E8F0;font-size:.72rem;padding:1px 7px;border-radius:99px;margin-left:4px">Ya realizado</span>' : ''}${pTxt ? `<span style="color:#86EFAC;font-size:.82rem">${pTxt}</span>` : ''}</div>`;
+                        if (fTxt) {
+                            extraInfo += `<div style="display:flex;align-items:center;gap:.5rem;padding-left:1.5rem;margin-top:.2rem;color:${sDone ? '#CBD5E1' : '#A7F3D0'};font-size:.86rem"><i class="ph ph-calendar-blank"></i> ${fTxt}</div>`;
+                        }
                         (sede.horarios || []).forEach(h => {
                             if (h.dias || h.horas) {
-                                extraInfo += `<div style="display:flex;align-items:center;gap:.5rem;padding-left:1.5rem;margin-top:.25rem;color:#F1F5F9"><i class="ph ph-calendar-blank"></i> ${h.dias || ''} ${h.dias && h.horas ? '<span style="color:rgba(255,255,255,0.4)">|</span>' : ''} ${h.horas ? `<i class="ph ph-clock"></i> ${h.horas}` : ''}</div>`;
+                                extraInfo += `<div style="display:flex;align-items:center;gap:.5rem;padding-left:1.5rem;margin-top:.25rem;color:${sDone ? '#CBD5E1' : '#F1F5F9'}"><i class="ph ph-calendar-blank"></i> ${h.dias || ''} ${h.dias && h.horas ? '<span style="color:rgba(255,255,255,0.4)">|</span>' : ''} ${h.horas ? `<i class="ph ph-clock"></i> ${h.horas}` : ''}</div>`;
                             }
                         });
                     });

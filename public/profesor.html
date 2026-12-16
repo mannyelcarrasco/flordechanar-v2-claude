@@ -298,6 +298,7 @@ async function fetchDictados() {
                     <td><span class="ts">–</span></td>
                     <td class="ts">Sin programar</td>
                     <td><div style="display:flex;gap:.4rem;flex-wrap:wrap">
+                        <button class="btn btn-o btn-sm" style="color:#0369A1;border-color:#BAE6FD;background:#F0F9FF" onclick="duplicarCursoProf(${c.id}, '${safeTitle}')" title="Copiar curso para una nueva fecha o sede (sin estudiantes)"><i class="ph ph-copy"></i> Duplicar</button>
                         ${realizadoBtn}
                         <button class="btn btn-o btn-sm" onclick="verNotasCurso(${c.id})"><i class="ph ph-clipboard-text"></i> Ver notas</button>
                         <a href="curso-crear.html?id=${c.id}" class="btn btn-p btn-sm"><i class="ph ph-pencil"></i> Editar</a>
@@ -313,6 +314,38 @@ async function fetchDictados() {
 
     } catch(e) {
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:red;">Error al cargar tus cursos dictados</td></tr>';
+    }
+}
+
+async function duplicarCursoProf(id, titulo) {
+    const nuevoTitulo = prompt('Título para la nueva edición o sede (se creará con 0 estudiantes y 0 cupos ocupados):', titulo + ' (Nueva Edición)');
+    if (!nuevoTitulo || !nuevoTitulo.trim()) return;
+    const nuevaSede = prompt('¿Nueva sede específica? (Ej: La Serena o Calama. Deja vacío para mantener las sedes actuales):', '');
+    if (nuevaSede === null) return;
+    try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('/api/cursos/' + id + '/duplicar', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({
+                titulo: nuevoTitulo.trim(),
+                nueva_sede: nuevaSede.trim(),
+                estado: 'borrador',
+                copiar_temario: true,
+                copiar_planes: true,
+                copiar_ventas_meta: true,
+                mantener_landing_personalizada: false
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'No se pudo duplicar');
+        showT(`Curso duplicado (${data.modulos_copiados || 0} módulos). Abriendo editor...`, 'ph-copy');
+        setTimeout(() => { window.location.href = 'curso-crear.html?id=' + data.id; }, 800);
+    } catch (e) {
+        showT('Error: ' + (e.message || 'No se pudo duplicar el curso'), 'ph-warning');
     }
 }
 

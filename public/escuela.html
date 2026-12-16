@@ -638,10 +638,29 @@
                 const res = await fetch('/api/cursos');
                 const cursos = await res.json();
 
-                // Ordenar defensivamente: cursos activos primero y cursos ya realizados al final
-                cursos.sort((a, b) => Number(Boolean(a.realizado)) - Number(Boolean(b.realizado)));
-                const cursosActivos = cursos.filter(c => !c.realizado);
-                const cursosRealizados = cursos.filter(c => Boolean(c.realizado));
+                const isCursoTotalmenteRealizado = (c) => {
+                    if (Boolean(c.realizado)) return true;
+                    if (c.horarios_sedes) {
+                        try {
+                            const hs = typeof c.horarios_sedes === 'string' ? JSON.parse(c.horarios_sedes) : c.horarios_sedes;
+                            const sedes = (hs && Array.isArray(hs.sedes)) ? hs.sedes.filter(s => s && s.nombre) : [];
+                            const tieneOnline = hs && Array.isArray(hs.online) && hs.online.length > 0;
+                            if (sedes.length > 0 && !tieneOnline && sedes.every(s => Boolean(s.realizado))) return true;
+                        } catch (e) {}
+                    }
+                    return false;
+                };
+                const fmtFechaCorta = (iso) => {
+                    if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(String(iso))) return '';
+                    const [yy, mm, dd] = String(iso).slice(0, 10).split('-').map(Number);
+                    const mNames = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+                    return `${dd} ${mNames[mm - 1]} ${yy}`;
+                };
+
+                // Ordenar defensivamente: cursos activos (o con al menos una sede activa) primero y cursos totalmente realizados al final
+                cursos.sort((a, b) => Number(isCursoTotalmenteRealizado(a)) - Number(isCursoTotalmenteRealizado(b)));
+                const cursosActivos = cursos.filter(c => !isCursoTotalmenteRealizado(c));
+                const cursosRealizados = cursos.filter(c => isCursoTotalmenteRealizado(c));
 
                 grid.innerHTML = teeCardHtml;
 
@@ -667,7 +686,7 @@
                 const fmt = n => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(n);
                 const fallbackCover = 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=600&q=80';
                 const buildCourseCardHtml = (curso) => {
-                    const esRealizado = Boolean(curso.realizado);
+                    const esRealizado = isCursoTotalmenteRealizado(curso);
                     let cover = curso.portada_url || fallbackCover;
                     if (cover.includes('flordechanar.cl/wp-content/')) {
                         cover = cover.replace(/https?:\/\/(?:i\d\.wp\.com\/)?flordechanar\.cl\/wp-content\//, 'https://web1.flordechanar.cl/wp-content/');
@@ -722,12 +741,17 @@
                             parsedHs = typeof curso.horarios_sedes === 'string' ? JSON.parse(curso.horarios_sedes) : curso.horarios_sedes;
                         } catch(e) {}
                     }
-                    const sedesNames = (parsedHs && Array.isArray(parsedHs.sedes) && parsedHs.sedes.length > 0)
-                        ? parsedHs.sedes.map(s => s.nombre).filter(Boolean)
-                        : (curso.sede ? curso.sede.split(',').map(s => s.trim()).filter(Boolean) : []);
+                    const sedesObjs = (parsedHs && Array.isArray(parsedHs.sedes) && parsedHs.sedes.length > 0)
+                        ? [...parsedHs.sedes.filter(s => s && s.nombre)].sort((a, b) => Number(Boolean(a.realizado)) - Number(Boolean(b.realizado)))
+                        : (curso.sede ? curso.sede.split(',').map(s => s.trim()).filter(Boolean).map(nombre => ({ nombre, horarios: [], realizado: esRealizado })) : []);
 
-                    if (sedesNames.length > 0) {
-                        sedesBadgesHtml = sedesNames.map(sName => `<span class="badge" style="background:#FEF3C7;color:#B45309;text-transform:uppercase"><i class="ph ph-map-pin"></i> ${sName}</span>`).join('');
+                    if (sedesObjs.length > 0) {
+                        sedesBadgesHtml = sedesObjs.map(sObj => {
+                            const sDone = esRealizado || Boolean(sObj.realizado);
+                            return sDone
+                                ? `<span class="badge" style="background:#E2E8F0;color:#475569;text-transform:uppercase;text-decoration:line-through"><i class="ph-fill ph-check-circle" style="text-decoration:none"></i> ${sObj.nombre} · Realizado</span>`
+                                : `<span class="badge" style="background:#FEF3C7;color:#B45309;text-transform:uppercase"><i class="ph ph-map-pin"></i> ${sObj.nombre}</span>`;
+                        }).join('');
                     }
 
                     let blocksHtml = '';
@@ -735,9 +759,23 @@
                         blocksHtml += '<div><div style="font-weight:600;color:var(--color-primary)"><i class="ph ph-laptop"></i> Clases Grabadas</div><div style="padding-left:1.2rem;font-size:0.75rem">Disponible 24/7</div></div>';
                     }
                     if (parsedHs && ((parsedHs.sedes && parsedHs.sedes.length > 0) || (parsedHs.online && parsedHs.online.length > 0))) {
-                        if (parsedHs.sedes && parsedHs.sedes.length > 0) {
-                            parsedHs.sedes.forEach(sede => {
-                                blocksHtml += `<div><div style="font-weight:600;color:var(--color-primary)"><i class="ph ph-map-pin"></i> ${sede.nombre}</div>`;
+                        if (sedesObjs.length > 0) {
+                            sedesObjs.forEach(sede => {
+                                const sDone = esRealizado || Boolean(sede.realizado);
+                                const sFechaIni = fmtFechaCorta(sede.fecha_inicio);
+                                const sFechaFin = fmtFechaCorta(sede.fecha_fin);
+                                const sFechaTxt = sFechaIni ? (sFechaFin && sFechaFin !== sFechaIni ? `${sFechaIni} al ${sFechaFin}` : sFechaIni) : '';
+                                const sPrecioVal = (sede.precio && Number(sede.precio) > 0 && Number(sede.precio) !== Number(curso.precio)) ? fmt(Number(sede.precio)) : '';
+                                blocksHtml += `<div style="${sDone ? 'opacity:0.68' : ''}">
+                                    <div style="font-weight:600;color:${sDone ? '#64748B' : 'var(--color-primary)'};display:flex;align-items:center;gap:4px;flex-wrap:wrap">
+                                        <i class="ph ${sDone ? 'ph-check-circle' : 'ph-map-pin'}"></i>
+                                        <span style="${sDone ? 'text-decoration:line-through' : ''}">${sede.nombre}</span>
+                                        ${sDone ? '<span style="background:#E2E8F0;color:#475569;padding:1px 6px;border-radius:99px;font-size:0.64rem;font-weight:700">Ya realizado</span>' : ''}
+                                        ${sPrecioVal ? `<span style="background:#ECFDF5;color:#047857;padding:1px 6px;border-radius:99px;font-size:0.66rem;font-weight:700">${sPrecioVal}</span>` : ''}
+                                    </div>`;
+                                if (sFechaTxt) {
+                                    blocksHtml += `<div style="padding-left:1.2rem;font-size:0.74rem;color:${sDone ? '#64748B' : '#065F46'};font-weight:600"><i class="ph ph-calendar-blank"></i> ${sFechaTxt}</div>`;
+                                }
                                 (sede.horarios || []).forEach(h => {
                                     if (h.dias || h.horas) {
                                         blocksHtml += `<div style="padding-left:1.2rem;font-size:0.75rem">${[h.dias, h.horas].filter(Boolean).join(' • ')}</div>`;

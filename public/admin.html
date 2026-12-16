@@ -1949,6 +1949,145 @@ ORDER BY u.user_registered;</pre>
     </div>
 </div>
 
+<!-- Modal Duplicar Curso (Nueva Fecha / Nueva Sede) -->
+<div id="modalDuplicarCurso" class="modal-bg" style="align-items:center;justify-content:center" onclick="if(event.target===this)cerrarModalDuplicarCurso()">
+    <div class="modal" style="max-width:660px;width:95%;max-height:90vh;overflow-y:auto;padding:1.45rem;border-radius:14px;background:#fff;box-shadow:0 20px 45px rgba(0,0,0,0.22);">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:.75rem;border-bottom:1px solid #E2E8F0;margin-bottom:1rem">
+            <div style="display:flex;align-items:center;gap:.65rem">
+                <div style="width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#0284C7,#0369A1);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.2rem">
+                    <i class="ph-bold ph-copy"></i>
+                </div>
+                <div>
+                    <h4 style="margin:0;font-size:1.02rem;color:#0F172A;font-weight:700">Duplicar Curso (Nueva Fecha o Sede)</h4>
+                    <span id="dupOrigTitulo" style="font-size:0.75rem;color:#64748B;display:block;max-width:460px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="cerrarModalDuplicarCurso()" style="padding:4px 8px;border:none;background:#F1F5F9;border-radius:6px;cursor:pointer"><i class="ph ph-x"></i></button>
+        </div>
+
+        <input type="hidden" id="dupOrigCursoId">
+
+        <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;padding:.75rem .95rem;margin-bottom:1rem;font-size:.78rem;color:#1E40AF;line-height:1.45">
+            <i class="ph-fill ph-info"></i> La nueva edición se creará con <strong>0 estudiantes inscritos y 0 cupos ocupados</strong>, lista para una nueva cohorte. Mantiene por defecto el profesor y el temario, pero puedes ajustar sede, fechas y valores aquí mismo.
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:.85rem">
+            <div>
+                <label style="display:block;font-size:.78rem;font-weight:700;color:#334155;margin-bottom:.25rem">Título de la nueva edición <span style="color:#EF4444">*</span></label>
+                <input type="text" id="dupTitulo" class="fc" placeholder="Ej: Biomagnetismo Médico · Edición La Serena 2027" style="width:100%;padding:.55rem .75rem;border:1.5px solid #CBD5E1;border-radius:8px;font-size:.86rem">
+            </div>
+
+            <!-- Sede -->
+            <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:.85rem">
+                <label style="display:block;font-size:.78rem;font-weight:700;color:#92400E;margin-bottom:.45rem"><i class="ph-fill ph-map-pin"></i> Sede para esta nueva edición</label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+                    <div>
+                        <select id="dupSedeSelect" class="fc" onchange="onDupSedeChange()" style="width:100%;padding:.48rem .65rem;border:1px solid #FCD34D;border-radius:7px;background:#fff;font-size:.82rem">
+                            <option value="">— Mantener sedes actuales (limpiando estado) —</option>
+                        </select>
+                    </div>
+                    <div>
+                        <input type="text" id="dupSedeCustom" class="fc" placeholder="O escribir nueva sede (ej: La Serena)" oninput="onDupSedeChange()" style="width:100%;padding:.48rem .65rem;border:1px solid #FCD34D;border-radius:7px;background:#fff;font-size:.82rem">
+                    </div>
+                </div>
+                <div style="font-size:.71rem;color:#B45309;margin-top:.35rem">Si eliges o escribes una sede nueva, esta edición quedará asignada exclusivamente a esa sede.</div>
+            </div>
+
+            <!-- Fechas -->
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.65rem">
+                <div>
+                    <label style="display:block;font-size:.75rem;font-weight:700;color:#065F46;margin-bottom:.25rem">🚀 Inicio de clases</label>
+                    <input type="date" id="dupFechaInicio" class="fc" style="width:100%;padding:.48rem .6rem;border:1px solid #A7F3D0;border-radius:7px;font-size:.82rem">
+                </div>
+                <div>
+                    <label style="display:block;font-size:.75rem;font-weight:700;color:#334155;margin-bottom:.25rem">🏁 Fecha término</label>
+                    <input type="date" id="dupFechaFin" class="fc" style="width:100%;padding:.48rem .6rem;border:1px solid #CBD5E1;border-radius:7px;font-size:.82rem">
+                </div>
+                <div>
+                    <label style="display:block;font-size:.75rem;font-weight:700;color:#1E40AF;margin-bottom:.25rem">🛒 Apertura ventas</label>
+                    <input type="date" id="dupFechaVentas" class="fc" style="width:100%;padding:.48rem .6rem;border:1px solid #BFDBFE;border-radius:7px;font-size:.82rem">
+                </div>
+            </div>
+
+            <!-- Valores y Cupos -->
+            <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:.85rem">
+                <div style="font-size:.78rem;font-weight:700;color:#334155;margin-bottom:.5rem"><i class="ph-fill ph-currency-circle-dollar" style="color:#059669"></i> Valores y Cupos (puedes ajustarlos si cambian en la nueva sede)</div>
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem">
+                    <div>
+                        <label style="display:block;font-size:.72rem;font-weight:600;color:#475569;margin-bottom:.2rem">Precio Total (CLP)</label>
+                        <input type="number" id="dupPrecio" min="0" class="fc" style="width:100%;padding:.45rem .55rem;border:1px solid #CBD5E1;border-radius:7px;font-size:.82rem;background:#fff">
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:.72rem;font-weight:600;color:#475569;margin-bottom:.2rem">Mensualidad</label>
+                        <input type="number" id="dupPrecioMensual" min="0" placeholder="0 = sin plan" class="fc" style="width:100%;padding:.45rem .55rem;border:1px solid #CBD5E1;border-radius:7px;font-size:.82rem;background:#fff">
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:.72rem;font-weight:600;color:#475569;margin-bottom:.2rem">Matrícula (CLP)</label>
+                        <input type="number" id="dupValorMatricula" min="0" class="fc" style="width:100%;padding:.45rem .55rem;border:1px solid #CBD5E1;border-radius:7px;font-size:.82rem;background:#fff">
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:.72rem;font-weight:600;color:#475569;margin-bottom:.2rem">Cupos Totales</label>
+                        <input type="number" id="dupCupos" min="0" placeholder="0 = ilimitado" class="fc" style="width:100%;padding:.45rem .55rem;border:1px solid #CBD5E1;border-radius:7px;font-size:.82rem;background:#fff">
+                    </div>
+                </div>
+                <div style="display:flex;gap:1.1rem;flex-wrap:wrap;margin-top:.55rem;font-size:.76rem;color:#475569">
+                    <label style="display:inline-flex;align-items:center;gap:.35rem;cursor:pointer">
+                        <input type="checkbox" id="dupTieneMatricula"> Tiene matrícula
+                    </label>
+                    <label style="display:inline-flex;align-items:center;gap:.35rem;cursor:pointer">
+                        <input type="checkbox" id="dupCobraMatricula" checked> Se cobra matrícula (desmarcar = Matrícula Gratis)
+                    </label>
+                </div>
+            </div>
+
+            <!-- Profesor y Estado -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.65rem">
+                <div>
+                    <label style="display:block;font-size:.75rem;font-weight:700;color:#334155;margin-bottom:.25rem">👩‍🏫 Profesor responsable</label>
+                    <select id="dupProfesorId" class="fc" style="width:100%;padding:.48rem .65rem;border:1px solid #CBD5E1;border-radius:7px;background:#fff;font-size:.82rem">
+                        <option value="">Mantener mismo profesor</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block;font-size:.75rem;font-weight:700;color:#334155;margin-bottom:.25rem">📢 Estado inicial de la copia</label>
+                    <select id="dupEstado" class="fc" style="width:100%;padding:.48rem .65rem;border:1px solid #CBD5E1;border-radius:7px;background:#fff;font-size:.82rem">
+                        <option value="borrador">Borrador (revisar antes de publicar)</option>
+                        <option value="publicado">Publicado inmediatamente</option>
+                        <option value="interno">Interno (oculto en catálogo)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Opciones de copiado -->
+            <div style="border-top:1px dashed #E2E8F0;padding-top:.75rem;display:flex;flex-direction:column;gap:.4rem;font-size:.8rem;color:#334155">
+                <div style="font-size:.75rem;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.4px">Elementos a copiar del curso original</div>
+                <label style="display:flex;align-items:center;gap:.45rem;cursor:pointer">
+                    <input type="checkbox" id="dupCopiarTemario" checked> Copiar todos los <strong>módulos y lecciones</strong> del aula virtual
+                </label>
+                <label style="display:flex;align-items:center;gap:.45rem;cursor:pointer">
+                    <input type="checkbox" id="dupCopiarPlanes" checked> Copiar <strong>planes / mensualidades</strong>
+                </label>
+                <label style="display:flex;align-items:center;gap:.45rem;cursor:pointer">
+                    <input type="checkbox" id="dupCopiarVentasMeta" checked> Copiar <strong>portada, PDF descargable, texto de ventas, testimonios y funnel</strong>
+                </label>
+                <label id="dupMantenerLandingWrap" style="display:none;align-items:center;gap:.45rem;cursor:pointer;color:#6D28D9;background:#FAF5FF;border:1px solid #DDD6FE;padding:.4rem .6rem;border-radius:7px;margin-top:.2rem">
+                    <input type="checkbox" id="dupMantenerLanding"> Mantener la misma landing personalizada (<code id="dupOrigLandingLabel" style="font-size:.74rem"></code>). Desmarcar para usar ficha propia <code>/curso/:slug</code>.
+                </label>
+            </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:.55rem;border-top:1px solid #E2E8F0;padding-top:.9rem;margin-top:1rem;flex-wrap:wrap">
+            <button type="button" class="btn bo btn-sm" onclick="cerrarModalDuplicarCurso()" style="padding:.5rem .9rem">Cancelar</button>
+            <button type="button" class="btn bo btn-sm" id="btnDupSoloCrear" onclick="ejecutarDuplicarCurso(false)" style="color:#0284C7;border-color:#7DD3FC;background:#F0F9FF;padding:.5rem .95rem;font-weight:700">
+                <i class="ph ph-copy"></i> Duplicar aquí
+            </button>
+            <button type="button" class="btn bp btn-sm" id="btnDupYEditar" onclick="ejecutarDuplicarCurso(true)" style="background:#0284C7;border-color:#0284C7;color:#fff;padding:.5rem 1.05rem;font-weight:700">
+                <i class="ph ph-pencil-simple"></i> Duplicar y Abrir Editor
+            </button>
+        </div>
+    </div>
+</div>
+
 <!-- Modal: Clase en Vivo -->
 <div class="modal-bg" id="claseModalBg">
     <div class="modal" style="max-width:520px">
@@ -4100,20 +4239,33 @@ async function renderAdminCourses() {
 
             const fecha = c.creado_en ? new Date(c.creado_en).toLocaleDateString('es-CL') : 'N/A';
 
-            let sedesList = [];
+            let sedesObjs = [];
             if (c.horarios_sedes) {
                 try {
                     const hs = typeof c.horarios_sedes === 'string' ? JSON.parse(c.horarios_sedes) : c.horarios_sedes;
                     if (hs && Array.isArray(hs.sedes)) {
-                        sedesList = hs.sedes.map(s => s.nombre).filter(Boolean);
+                        sedesObjs = hs.sedes.filter(s => s && s.nombre);
                     }
                 } catch(e) {}
             }
-            if (sedesList.length === 0 && c.sede) {
-                sedesList = c.sede.split(',').map(s => s.trim()).filter(Boolean);
+            if (sedesObjs.length === 0 && c.sede) {
+                sedesObjs = c.sede.split(',').map(s => s.trim()).filter(Boolean).map(nombre => ({ nombre, realizado: Boolean(c.realizado) }));
             }
-            const sedesHTML = sedesList.length > 0
-                ? `<div style="margin-top:.3rem;font-size:.75rem;color:#B45309;font-weight:600"><i class="ph ph-map-pin"></i> ${sedesList.join(', ')}</div>`
+            const sedesHTML = sedesObjs.length > 0
+                ? `<div style="margin-top:.35rem;display:flex;gap:.3rem;flex-wrap:wrap;align-items:center">${sedesObjs.map(sObj => {
+                    const sDone = Boolean(sObj.realizado);
+                    const safeSede = String(sObj.nombre).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                    const fechaTag = (sObj.fecha_inicio && /^\d{4}-\d{2}-\d{2}/.test(String(sObj.fecha_inicio)))
+                        ? ` · ${String(sObj.fecha_inicio).slice(5, 10).split('-').reverse().join('/')}`
+                        : '';
+                    return sDone
+                        ? `<button type="button" onclick="toggleSedeRealizadoAdmin(${c.id}, '${safeSede}', false)" title="Sede ${safeSede} ya realizada — clic para reactivarla" style="display:inline-flex;align-items:center;gap:3px;font-size:.69rem;font-weight:700;padding:2px 7px;border-radius:99px;border:1px solid #CBD5E1;background:#E2E8F0;color:#475569;cursor:pointer;text-decoration:line-through">
+                            <i class="ph-fill ph-check-circle" style="text-decoration:none"></i> ${sObj.nombre} (Realizado)
+                           </button>`
+                        : `<button type="button" onclick="toggleSedeRealizadoAdmin(${c.id}, '${safeSede}', true)" title="Sede ${safeSede} activa — clic para marcarla como ya realizada" style="display:inline-flex;align-items:center;gap:3px;font-size:.69rem;font-weight:700;padding:2px 7px;border-radius:99px;border:1px solid #FDE68A;background:#FFFBEB;color:#B45309;cursor:pointer">
+                            <i class="ph-fill ph-map-pin"></i> ${sObj.nombre}${fechaTag}
+                           </button>`;
+                }).join('')}</div>`
                 : '';
 
             let flujoModo = 'pago';
@@ -4229,6 +4381,9 @@ async function renderAdminCourses() {
                         <a href="${landingUrl}" target="_blank" class="btn bo btn-sm" title="Ver Landing pública de ventas" style="color:#0284C7;border-color:#BAE6FD">
                             <i class="ph ph-eye"></i> Ver
                         </a>
+                        <button type="button" class="btn bo btn-sm" onclick="abrirModalDuplicarCurso(${c.id})" title="Copiar este curso para una nueva fecha o nueva sede (sin estudiantes)" style="color:#0369A1;border-color:#BAE6FD;background:#F0F9FF;font-weight:600">
+                            <i class="ph ph-copy"></i> Duplicar
+                        </button>
                         ${realizadoBtn}
                         <button type="button" class="btn bo btn-sm" onclick="editarLandingDeCurso('${landingUrl}', ${c.id}, '${safeTitle}', '${c.slug || ''}')" title="Editar contenido de la Landing vinculada" style="color:#7C3AED;border-color:#DDD6FE;background:#FAF5FF;font-weight:600">
                             <i class="ph ph-pencil-simple"></i> Landing
@@ -4369,6 +4524,214 @@ async function guardarVincularLanding() {
         alert('Error: ' + err.message);
     } finally {
         if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ph ph-check"></i> Guardar Landing'; }
+    }
+}
+
+async function toggleSedeRealizadoAdmin(cursoId, sedeNombre, realizado) {
+    try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('/api/cursos/' + cursoId + '/sede-realizado', {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ sede_nombre: sedeNombre, realizado: Boolean(realizado) })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'No se pudo actualizar la sede');
+        if (realizado) {
+            showT(data.curso_realizado
+                ? `✅ Sede "${sedeNombre}" realizada — todas las sedes completadas (el curso bajó al final)`
+                : `✅ Sede "${sedeNombre}" marcada como realizada (el curso sigue activo por las sedes pendientes)`
+            );
+        } else {
+            showT(`🔄 Sede "${sedeNombre}" reactivada`);
+        }
+        renderAdminCourses();
+    } catch (e) {
+        showT('⚠️ Error: ' + (e.message || 'No se pudo actualizar la sede'));
+    }
+}
+
+async function abrirModalDuplicarCurso(cursoId) {
+    const modal = document.getElementById('modalDuplicarCurso');
+    if (!modal) return;
+    document.getElementById('dupOrigCursoId').value = cursoId;
+    document.getElementById('dupOrigTitulo').textContent = 'Cargando datos del curso...';
+    modal.classList.add('open');
+
+    try {
+        const token = localStorage.getItem('token');
+        const hdr = { headers: { 'Authorization': 'Bearer ' + token } };
+        const [cursoRes, sedesRes, profsRes] = await Promise.all([
+            fetch('/api/cursos/' + cursoId, hdr),
+            fetch('/api/configuracion/sedes', hdr).catch(() => null),
+            fetch('/api/usuarios/profesores', hdr).catch(() => null)
+        ]);
+        if (!cursoRes.ok) throw new Error('No se pudo cargar el curso original');
+        const c = await cursoRes.json();
+
+        document.getElementById('dupOrigTitulo').textContent = `Original: ${c.titulo}`;
+        document.getElementById('dupTitulo').value = `${c.titulo} (Nueva Edición)`;
+
+        // Poblar sedes globales
+        const sedeSel = document.getElementById('dupSedeSelect');
+        sedeSel.innerHTML = '<option value="">— Mantener sedes actuales (limpiando estado) —</option>';
+        if (sedesRes && sedesRes.ok) {
+            const sedesGlob = await sedesRes.json();
+            if (Array.isArray(sedesGlob)) {
+                sedesGlob.forEach(s => {
+                    if (s && s.nombre) {
+                        const opt = document.createElement('option');
+                        opt.value = s.nombre;
+                        opt.textContent = `📍 ${s.nombre}${s.direccion && s.direccion !== s.nombre ? ' (' + s.direccion + ')' : ''}`;
+                        sedeSel.appendChild(opt);
+                    }
+                });
+            }
+        }
+        document.getElementById('dupSedeCustom').value = '';
+
+        // Fechas vacías para definir la nueva fecha
+        document.getElementById('dupFechaInicio').value = '';
+        document.getElementById('dupFechaFin').value = '';
+        document.getElementById('dupFechaVentas').value = '';
+
+        // Valores y cupos pre-cargados
+        document.getElementById('dupPrecio').value = c.precio || 0;
+        const planMensual = Array.isArray(c.planes) ? c.planes.find(p => p.periodo === 'mensual' && p.activo) : null;
+        document.getElementById('dupPrecioMensual').value = planMensual ? (planMensual.monto || 0) : '';
+        document.getElementById('dupValorMatricula').value = c.valor_matricula || 0;
+        document.getElementById('dupTieneMatricula').checked = Boolean(c.tiene_matricula);
+        document.getElementById('dupCobraMatricula').checked = c.cobra_matricula !== undefined ? Boolean(c.cobra_matricula) : true;
+        document.getElementById('dupCupos').value = c.cupos || 0;
+
+        // Profesores
+        const profSel = document.getElementById('dupProfesorId');
+        profSel.innerHTML = `<option value="${c.profesor_id || ''}">Mantener: ${c.profesor_nombre || 'Mismo profesor'}</option>`;
+        if (profsRes && profsRes.ok) {
+            const profs = await profsRes.json();
+            if (Array.isArray(profs)) {
+                profs.forEach(p => {
+                    if (String(p.id) !== String(c.profesor_id)) {
+                        const opt = document.createElement('option');
+                        opt.value = p.id;
+                        opt.textContent = p.nombre || p.email;
+                        profSel.appendChild(opt);
+                    }
+                });
+            }
+        }
+
+        document.getElementById('dupEstado').value = 'borrador';
+        document.getElementById('dupCopiarTemario').checked = true;
+        document.getElementById('dupCopiarPlanes').checked = true;
+        document.getElementById('dupCopiarVentasMeta').checked = true;
+
+        // Revisar si tiene landing personalizada
+        let customLanding = '';
+        if (c.ventas_meta) {
+            try {
+                const vm = typeof c.ventas_meta === 'string' ? JSON.parse(c.ventas_meta) : c.ventas_meta;
+                if (vm && vm.landing_personalizada_url) customLanding = vm.landing_personalizada_url;
+            } catch (e) {}
+        }
+        const landWrap = document.getElementById('dupMantenerLandingWrap');
+        const landChk = document.getElementById('dupMantenerLanding');
+        const landLbl = document.getElementById('dupOrigLandingLabel');
+        if (customLanding) {
+            landWrap.style.display = 'flex';
+            landLbl.textContent = customLanding;
+            landChk.checked = false; // Por defecto usar ficha propia /curso/:slug para nueva sede/fecha
+        } else {
+            landWrap.style.display = 'none';
+            landChk.checked = false;
+        }
+    } catch (e) {
+        showT('⚠️ ' + (e.message || 'Error al cargar datos del curso'));
+        cerrarModalDuplicarCurso();
+    }
+}
+
+function onDupSedeChange() {
+    const custom = (document.getElementById('dupSedeCustom')?.value || '').trim();
+    const sel = (document.getElementById('dupSedeSelect')?.value || '').trim();
+    const sedeElegida = custom || sel;
+    if (sedeElegida) {
+        const titInp = document.getElementById('dupTitulo');
+        if (titInp && titInp.value.endsWith('(Nueva Edición)')) {
+            titInp.value = titInp.value.replace('(Nueva Edición)', `· ${sedeElegida}`);
+        }
+    }
+}
+
+function cerrarModalDuplicarCurso() {
+    const modal = document.getElementById('modalDuplicarCurso');
+    if (modal) modal.classList.remove('open');
+}
+
+async function ejecutarDuplicarCurso(abrirEditor = false) {
+    const origId = document.getElementById('dupOrigCursoId').value;
+    const titulo = document.getElementById('dupTitulo').value.trim();
+    if (!titulo || titulo.length < 3) {
+        showT('⚠️ Ingresa un título válido para la nueva edición');
+        return;
+    }
+
+    const btn1 = document.getElementById('btnDupSoloCrear');
+    const btn2 = document.getElementById('btnDupYEditar');
+    if (btn1) btn1.disabled = true;
+    if (btn2) btn2.disabled = true;
+
+    try {
+        const token = localStorage.getItem('token');
+        const nuevaSede = (document.getElementById('dupSedeCustom').value || '').trim()
+            || (document.getElementById('dupSedeSelect').value || '').trim();
+
+        const payload = {
+            titulo,
+            nueva_sede: nuevaSede || '',
+            fecha_inicio_clases: document.getElementById('dupFechaInicio').value || null,
+            fecha_fin_clases: document.getElementById('dupFechaFin').value || null,
+            fecha_inicio_ventas: document.getElementById('dupFechaVentas').value || null,
+            precio: document.getElementById('dupPrecio').value,
+            precio_mensual: document.getElementById('dupPrecioMensual').value,
+            tiene_matricula: document.getElementById('dupTieneMatricula').checked,
+            valor_matricula: document.getElementById('dupValorMatricula').value,
+            cobra_matricula: document.getElementById('dupCobraMatricula').checked,
+            cupos: document.getElementById('dupCupos').value,
+            profesor_id: document.getElementById('dupProfesorId').value || null,
+            estado: document.getElementById('dupEstado').value,
+            copiar_temario: document.getElementById('dupCopiarTemario').checked,
+            copiar_planes: document.getElementById('dupCopiarPlanes').checked,
+            copiar_ventas_meta: document.getElementById('dupCopiarVentasMeta').checked,
+            mantener_landing_personalizada: document.getElementById('dupMantenerLanding').checked
+        };
+
+        const res = await fetch(`/api/cursos/${origId}/duplicar`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'No se pudo duplicar el curso');
+
+        cerrarModalDuplicarCurso();
+        showT(`✅ Curso duplicado (${data.modulos_copiados || 0} módulos, 0 estudiantes)`);
+        if (abrirEditor && data.id) {
+            window.location.href = `curso-crear.html?id=${data.id}`;
+        } else {
+            renderAdminCourses();
+        }
+    } catch (e) {
+        showT('⚠️ Error: ' + (e.message || 'No se pudo duplicar el curso'));
+    } finally {
+        if (btn1) btn1.disabled = false;
+        if (btn2) btn2.disabled = false;
     }
 }
 

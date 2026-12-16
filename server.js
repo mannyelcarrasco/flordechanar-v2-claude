@@ -1800,6 +1800,294 @@ app.patch(['/api/cursos/:id/realizado', '/api/cursos/:id/realizado/'], verifyTok
     }
 });
 
+// PATCH /api/cursos/:id/sede-realizado — marcar o desmarcar una sede específica como ya realizada
+app.patch(['/api/cursos/:id/sede-realizado', '/api/cursos/:id/sede-realizado/'], verifyToken, async (req, res) => {
+    if (req.usuario.rol === 'estudiante') return res.status(403).json({ error: 'Permission denied' });
+    try {
+        const sedeNombre = (req.body && req.body.sede_nombre ? String(req.body.sede_nombre) : '').trim();
+        const realizado = Boolean(req.body && req.body.realizado);
+        if (!sedeNombre) return res.status(400).json({ error: 'Falta sede_nombre' });
+
+        const [rows] = await pool.query('SELECT id, sede, horarios_sedes, realizado FROM cursos WHERE id = ?', [req.params.id]);
+        if (!rows.length) return res.status(404).json({ error: 'Curso no encontrado' });
+        const curso = rows[0];
+
+        let hs = { sedes: [], online: [] };
+        if (curso.horarios_sedes) {
+            try {
+                const parsed = typeof curso.horarios_sedes === 'string' ? JSON.parse(curso.horarios_sedes) : curso.horarios_sedes;
+                if (parsed && typeof parsed === 'object') {
+                    hs.sedes = Array.isArray(parsed.sedes) ? parsed.sedes : [];
+                    hs.online = Array.isArray(parsed.online) ? parsed.online : [];
+                }
+            } catch (e) {}
+        }
+        if (hs.sedes.length === 0 && curso.sede) {
+            hs.sedes = curso.sede.split(',').map(s => s.trim()).filter(Boolean).map(nombre => ({ nombre, horarios: [], realizado: Boolean(curso.realizado) }));
+        }
+
+        const idx = hs.sedes.findIndex(s => String(s.nombre || '').trim().toLowerCase() === sedeNombre.toLowerCase());
+        if (idx >= 0) {
+            hs.sedes[idx].realizado = realizado;
+        } else {
+            hs.sedes.push({ nombre: sedeNombre, horarios: [], realizado });
+        }
+
+        // Regla automática: si todas las sedes están realizadas (y no hay horarios online), el curso pasa a realizado;
+        // si al menos una sede sigue activa, el curso vuelve a estar activo para mantenerse arriba en el catálogo.
+        const todasSedesRealizadas = hs.sedes.length > 0 && hs.sedes.every(s => Boolean(s.realizado));
+        const tieneOnline = Array.isArray(hs.online) && hs.online.length > 0;
+        let nuevoCursoRealizado = Boolean(curso.realizado);
+        if (todasSedesRealizadas && !tieneOnline) {
+            nuevoCursoRealizado = true;
+        } else if (!todasSedesRealizadas) {
+            nuevoCursoRealizado = false;
+        }
+
+        const sedesStr = hs.sedes.map(s => s.nombre).filter(Boolean).join(', ') || curso.sede || null;
+        await pool.query(
+            'UPDATE cursos SET horarios_sedes = ?, sede = ?, realizado = ? WHERE id = ?',
+            [JSON.stringify(hs), sedesStr, nuevoCursoRealizado ? 1 : 0, req.params.id]
+        );
+
+        res.json({
+            success: true,
+            id: Number(req.params.id),
+            sede_nombre: sedeNombre,
+            realizado,
+            curso_realizado: nuevoCursoRealizado,
+            horarios_sedes: hs
+        });
+    } catch (e) {
+        console.error('Error actualizando estado realizado por sede:', e);
+        res.status(500).json({ error: 'Error al actualizar estado de la sede' });
+    }
+});
+
+// POST /api/cursos/:id/duplicar — clonar un curso para nueva fecha o nueva sede (sin estudiantes ni cupos ocupados)
+app.post(['/api/cursos/:id/duplicar', '/api/cursos/:id/duplicar/'], verifyToken, async (req, res) => {
+    if (req.usuario.rol === 'estudiante') return res.status(403).json({ error: 'Permission denied' });
+    try {
+        const origId = req.params.id;
+        const [origRows] = await pool.query('SELECT * FROM cursos WHERE id = ?', [origId]);
+        if (!origRows.length) return res.status(404).json({ error: 'Curso original no encontrado' });
+        const orig = origRows[0];
+
+        const body = req.body || {};
+        const nuevoTitulo = (body.titulo && String(body.titulo).trim()) || `${orig.titulo} (Nueva Edición)`;
+        if (!validStr(nuevoTitulo, 3, 300)) {
+            return res.status(400).json({ error: 'Título del nuevo curso requerido (3-300 caracteres)' });
+        }
+
+        const estadosPermitidos = ['borrador', 'publicado', 'interno'];
+        const nuevoEstado = estadosPermitidos.includes(body.estado) ? body.estado : 'borrador';
+
+        // Generar slug único
+        let finalSlug = generarSlug(body.slug || nuevoTitulo);
+        if (finalSlug) {
+            const baseSlug = finalSlug;
+            let counter = 1;
+            while (true) {
+                const [dups] = await pool.query('SELECT id FROM cursos WHERE slug = ?', [finalSlug]);
+                if (!dups.length) break;
+                counter++;
+                finalSlug = `${baseSlug}-${counter}`;
+            }
+        }
+
+        // Configurar fechas
+        const fechaInicioClases = body.fecha_inicio_clases !== undefined ? (body.fecha_inicio_clases || null) : null;
+        const fechaFinClases = body.fecha_fin_clases !== undefined ? (body.fecha_fin_clases || null) : null;
+        const fechaInicioVentas = body.fecha_inicio_ventas !== undefined ? (body.fecha_inicio_ventas || null) : null;
+
+        // Configurar valores y cupos (inicia siempre con 0 cupos ocupados y 0 estudiantes)
+        const nuevoPrecio = (body.precio !== undefined && body.precio !== '' && body.precio !== null) ? (parseInt(body.precio) || 0) : (orig.precio || 0);
+        const nuevoTieneMat = body.tiene_matricula !== undefined ? (body.tiene_matricula ? 1 : 0) : (orig.tiene_matricula ? 1 : 0);
+        const nuevoValorMat = (body.valor_matricula !== undefined && body.valor_matricula !== '' && body.valor_matricula !== null) ? (parseInt(body.valor_matricula) || 0) : (orig.valor_matricula || 0);
+        const nuevoCobraMat = body.cobra_matricula !== undefined ? (body.cobra_matricula ? 1 : 0) : (orig.cobra_matricula !== undefined ? (orig.cobra_matricula ? 1 : 0) : 1);
+        const nuevosCupos = (body.cupos !== undefined && body.cupos !== '' && body.cupos !== null) ? (parseInt(body.cupos) || 0) : (orig.cupos || 0);
+        const nuevoProfId = (req.usuario.rol === 'admin' && body.profesor_id) ? parseInt(body.profesor_id) : (orig.profesor_id || req.usuario.id);
+
+        // Configurar sedes y horarios_sedes
+        let origHs = { sedes: [], online: [] };
+        if (orig.horarios_sedes) {
+            try {
+                const p = typeof orig.horarios_sedes === 'string' ? JSON.parse(orig.horarios_sedes) : orig.horarios_sedes;
+                if (p && typeof p === 'object') {
+                    origHs.sedes = Array.isArray(p.sedes) ? p.sedes : [];
+                    origHs.online = Array.isArray(p.online) ? p.online : [];
+                }
+            } catch (e) {}
+        }
+
+        const nuevaSedeInput = body.nueva_sede ? String(body.nueva_sede).trim() : '';
+        let nuevoHs = { sedes: [], online: Array.isArray(origHs.online) ? origHs.online.map(h => ({ ...h })) : [] };
+        let nuevaSedeStr = orig.sede || null;
+
+        if (nuevaSedeInput) {
+            const horariosBase = (origHs.sedes[0] && Array.isArray(origHs.sedes[0].horarios))
+                ? origHs.sedes[0].horarios.map(h => ({ ...h }))
+                : [];
+            nuevoHs.sedes = [{
+                nombre: nuevaSedeInput,
+                horarios: horariosBase,
+                realizado: false,
+                fecha_inicio: fechaInicioClases || '',
+                fecha_fin: fechaFinClases || ''
+            }];
+            nuevaSedeStr = nuevaSedeInput;
+        } else {
+            nuevoHs.sedes = origHs.sedes.map(s => ({
+                ...s,
+                horarios: Array.isArray(s.horarios) ? s.horarios.map(h => ({ ...h })) : [],
+                realizado: false,
+                fecha_inicio: fechaInicioClases ? '' : (s.fecha_inicio || ''),
+                fecha_fin: fechaFinClases ? '' : (s.fecha_fin || '')
+            }));
+            if (nuevoHs.sedes.length > 0) {
+                nuevaSedeStr = nuevoHs.sedes.map(s => s.nombre).filter(Boolean).join(', ');
+            }
+        }
+
+        // Configurar ventas_meta (portada, PDF, testimonios, funnel, landing)
+        const copiarVentasMeta = body.copiar_ventas_meta !== false;
+        const mantenerLandingPersonalizada = Boolean(body.mantener_landing_personalizada);
+        let nuevoVentasMetaStr = null;
+        if (copiarVentasMeta && orig.ventas_meta) {
+            try {
+                const vmObj = typeof orig.ventas_meta === 'string' ? JSON.parse(orig.ventas_meta) : { ...orig.ventas_meta };
+                if (!mantenerLandingPersonalizada && vmObj && vmObj.landing_personalizada_url) {
+                    delete vmObj.landing_personalizada_url;
+                }
+                if (vmObj && vmObj.matricula_config) {
+                    vmObj.matricula_config = {
+                        ...vmObj.matricula_config,
+                        tiene_matricula: Boolean(nuevoTieneMat),
+                        valor_matricula: nuevoValorMat,
+                        cobra_matricula: Boolean(nuevoCobraMat)
+                    };
+                }
+                nuevoVentasMetaStr = JSON.stringify(vmObj);
+            } catch (e) {
+                nuevoVentasMetaStr = typeof orig.ventas_meta === 'string' ? orig.ventas_meta : JSON.stringify(orig.ventas_meta);
+            }
+        }
+
+        const [insertRes] = await pool.query(
+            `INSERT INTO cursos
+             (titulo, slug, subtitulo, descripcion, precio, tiene_matricula, valor_matricula, cobra_matricula, portada_url, estado, meet_url, es_ciclico, tipo_acceso, categoria, nivel, duracion_total, idioma, descripcion_ventas, ventas_meta, certificacion, modalidad, profesor_id, dias_clase, horario_clase, sede, texto_opciones_extra, salas_virtuales, fecha_inicio_ventas, fecha_inicio_clases, fecha_fin_clases, cupos, cupos_ocupados, cupos_agotados_forzado, muestra_gratuita, horarios_sedes, atendia_event_id, realizado)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, NULL, 0)`,
+            [
+                nuevoTitulo,
+                finalSlug,
+                body.subtitulo !== undefined ? (body.subtitulo || null) : (orig.subtitulo || null),
+                orig.descripcion || null,
+                nuevoPrecio,
+                nuevoTieneMat,
+                nuevoValorMat,
+                nuevoCobraMat,
+                orig.portada_url || null,
+                nuevoEstado,
+                orig.meet_url || null,
+                orig.es_ciclico ? 1 : 0,
+                orig.tipo_acceso || 'gratis',
+                orig.categoria || null,
+                orig.nivel || null,
+                orig.duracion_total || null,
+                orig.idioma || null,
+                copiarVentasMeta ? (orig.descripcion_ventas || null) : null,
+                nuevoVentasMetaStr,
+                orig.certificacion ? 1 : 0,
+                body.modalidad || orig.modalidad || 'Online (Grabado)',
+                nuevoProfId,
+                orig.dias_clase || null,
+                orig.horario_clase || null,
+                nuevaSedeStr,
+                orig.texto_opciones_extra ? 1 : 0,
+                orig.salas_virtuales ? (typeof orig.salas_virtuales === 'string' ? orig.salas_virtuales : JSON.stringify(orig.salas_virtuales)) : null,
+                fechaInicioVentas,
+                fechaInicioClases,
+                fechaFinClases,
+                nuevosCupos,
+                orig.muestra_gratuita || 'ninguna',
+                JSON.stringify(nuevoHs)
+            ]
+        );
+
+        const newCursoId = insertRes.insertId;
+        let modulosCopiados = 0;
+        let leccionesCopiadas = 0;
+
+        // Copiar módulos y lecciones (sin copiar progreso de estudiantes ni clases en vivo de la edición anterior)
+        if (body.copiar_temario !== false) {
+            const [origModulos] = await pool.query('SELECT * FROM modulos WHERE curso_id = ? ORDER BY orden ASC, id ASC', [origId]);
+            for (const mod of origModulos) {
+                const [mRes] = await pool.query(
+                    'INSERT INTO modulos (curso_id, titulo, orden) VALUES (?, ?, ?)',
+                    [newCursoId, mod.titulo, mod.orden || 0]
+                );
+                const newModId = mRes.insertId;
+                modulosCopiados++;
+
+                const [origLecciones] = await pool.query('SELECT * FROM lecciones WHERE modulo_id = ? ORDER BY orden ASC, id ASC', [mod.id]);
+                for (const lec of origLecciones) {
+                    // Evitar vincular lecciones en vivo a las sesiones privadas de la cohorte anterior
+                    const videoUrl = (lec.tipo === 'clase_vivo' && String(lec.video_url || '').startsWith('clase_vivo:')) ? '' : (lec.video_url || null);
+                    await pool.query(
+                        'INSERT INTO lecciones (modulo_id, titulo, descripcion, video_url, tipo, duracion, visibilidad, orden) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                        [newModId, lec.titulo, lec.descripcion || null, videoUrl, lec.tipo || 'video', lec.duracion || null, lec.visibilidad || 'privada', lec.orden || 0]
+                    );
+                    leccionesCopiadas++;
+                }
+            }
+        }
+
+        // Copiar planes de suscripción/mensualidad (sin flow_plan_id antiguo, aplicando override de precio_mensual si viene)
+        if (body.copiar_planes !== false) {
+            const [origPlanes] = await pool.query("SELECT * FROM planes WHERE curso_id = ? AND activo = 1", [origId]);
+            const overrideMensual = (body.precio_mensual !== undefined && body.precio_mensual !== '' && body.precio_mensual !== null)
+                ? (parseInt(body.precio_mensual) || 0)
+                : null;
+            let mensualCreado = false;
+
+            for (const pl of origPlanes) {
+                let montoPlan = pl.monto;
+                if (pl.periodo === 'mensual' && overrideMensual !== null) {
+                    if (overrideMensual <= 0) continue; // El usuario desactivó la mensualidad
+                    montoPlan = overrideMensual;
+                    mensualCreado = true;
+                }
+                const nombrePlan = pl.periodo === 'mensual'
+                    ? `Mensualidad - ${nuevoTitulo.substring(0, 100)}`
+                    : pl.nombre;
+                await pool.query(
+                    'INSERT INTO planes (nombre, descripcion, periodo, monto, descuento_pct, flow_plan_id, activo, curso_id) VALUES (?, ?, ?, ?, ?, NULL, 1, ?)',
+                    [nombrePlan, pl.descripcion || 'Plan del curso', pl.periodo || 'mensual', montoPlan, pl.descuento_pct || 0, newCursoId]
+                );
+            }
+
+            if (!mensualCreado && overrideMensual && overrideMensual > 0) {
+                await pool.query(
+                    'INSERT INTO planes (nombre, descripcion, periodo, monto, descuento_pct, flow_plan_id, activo, curso_id) VALUES (?, ?, ?, ?, 0, NULL, 1, ?)',
+                    [`Mensualidad - ${nuevoTitulo.substring(0, 100)}`, 'Suscripción mensual al curso', 'mensual', overrideMensual, newCursoId]
+                );
+            }
+        }
+
+        res.json({
+            success: true,
+            id: newCursoId,
+            slug: finalSlug,
+            titulo: nuevoTitulo,
+            modulos_copiados: modulosCopiados,
+            lecciones_copiadas: leccionesCopiadas
+        });
+    } catch (e) {
+        console.error('Error duplicando curso:', e);
+        res.status(500).json({ error: 'Error al duplicar el curso' });
+    }
+});
+
 app.delete('/api/cursos/:id', verifyToken, async (req, res) => {
     if (req.usuario.rol === 'estudiante') return res.status(403).json({ error: 'Permission denied' });
     try {
@@ -4618,8 +4906,11 @@ app.get('/api/calendario/publico', async (req, res) => {
             if (c.horarios_sedes) {
                 try { parsedHs = typeof c.horarios_sedes === 'string' ? JSON.parse(c.horarios_sedes) : c.horarios_sedes; } catch (e) {}
             }
-            const sedesList = (parsedHs && Array.isArray(parsedHs.sedes) && parsedHs.sedes.length > 0)
-                ? parsedHs.sedes.map(s => s.nombre).filter(Boolean)
+            const sedesObjs = (parsedHs && Array.isArray(parsedHs.sedes) && parsedHs.sedes.length > 0)
+                ? parsedHs.sedes.filter(s => s && s.nombre)
+                : [];
+            const sedesList = sedesObjs.length > 0
+                ? sedesObjs.map(s => s.nombre)
                 : (c.sede ? c.sede.split(',').map(s => s.trim()).filter(Boolean) : []);
 
             const cupoTotal = atdEv ? Number(atdEv.capacity) : (Number(c.cupos) || 0);
@@ -4638,51 +4929,133 @@ app.get('/api/calendario/publico', async (req, res) => {
                 ? String(c.fecha_inicio_clases).slice(0, 10) : null;
             const fVentas = (c.fecha_inicio_ventas && String(c.fecha_inicio_ventas).slice(0, 10) !== '0000-00-00')
                 ? String(c.fecha_inicio_ventas).slice(0, 10) : null;
+            const fFin = (c.fecha_fin_clases && String(c.fecha_fin_clases).slice(0, 10) !== '0000-00-00')
+                ? String(c.fecha_fin_clases).slice(0, 10) : null;
 
             // La fecha principal de exhibición en el calendario es cuándo se dicta el curso.
-            // Si aún no está definida la fecha de clases, se apoya en fecha_inicio_ventas o en el evento de AtendIA.
             const fechaInicio = fClases || fVentas || (atdEv ? atdEv.date : null);
 
-            items.push({
-                uid: `curso_${c.id}`,
-                origen: 'curso',
-                tipo: (c.categoria && c.categoria.toLowerCase().includes('taller')) ? 'taller' : 'inicio_curso',
-                id: c.id,
-                slug: c.slug || '',
-                curso_id: c.id,
-                realizado: Boolean(c.realizado),
-                titulo: c.titulo,
-                subtitulo: c.subtitulo || '',
-                descripcion: c.descripcion || '',
-                fecha_inicio: fechaInicio,
-                fecha_inicio_clases: fClases,
-                fecha_inicio_ventas: fVentas,
-                fecha_fin: c.fecha_fin_clases ? String(c.fecha_fin_clases).slice(0, 10) : null,
-                hora_inicio: c.horario_clase || (atdEv ? atdEv.time : ''),
-                dias_clase: c.dias_clase || '',
-                duracion_total: c.duracion_total || '',
-                modalidad: c.modalidad || 'Online',
-                sede: sedesList.join(', ') || (String(c.modalidad || '').includes('Online') ? 'Online' : ''),
-                sedes_array: sedesList,
-                horarios_sedes: parsedHs,
-                profesor_nombre: c.profesor || 'Equipo Docente',
-                precio: c.precio ? `$${Number(c.precio).toLocaleString('es-CL')}` : 'Gratis / Consultar',
-                tiene_matricula: Boolean(c.tiene_matricula),
-                valor_matricula: Number(c.valor_matricula) || 0,
-                cobra_matricula: Boolean(c.cobra_matricula),
-                cupos_total: cupoTotal,
-                cupos_ocupados: cuposOcupados,
-                cupos_ocupados_manual: ocupadosManual,
-                inscritos_web: inscritosWeb,
-                cupos_libres: lleno ? 0 : cuposLibres,
-                lleno: lleno,
-                portada_url: c.portada_url || '',
-                cta_texto: 'Ver Programa e Inscribirme',
-                cta_url: `detalle.html?id=${c.id}`,
-                atendia_event_id: c.atendia_event_id || null,
-                color: '#687A61',
-                destacado: true
-            });
+            // Determinar URL de destino respetando landing personalizada o slug SEO
+            let parsedVmCal = null;
+            if (c.ventas_meta) {
+                try { parsedVmCal = typeof c.ventas_meta === 'string' ? JSON.parse(c.ventas_meta) : c.ventas_meta; } catch (e) {}
+            }
+            const courseUrl = (parsedVmCal && parsedVmCal.landing_personalizada_url)
+                ? parsedVmCal.landing_personalizada_url
+                : (c.slug ? `/curso/${c.slug}` : `detalle.html?id=${c.id}`);
+
+            // Si el curso tiene múltiples sedes con fechas, precios o estado "realizado" propios por sede,
+            // generamos una entrada de calendario independiente por cada sede para filtrar y ordenar con precisión.
+            const hasPerSedeDiff = sedesObjs.length > 1 && sedesObjs.some(s =>
+                Boolean(s.realizado) || Boolean(s.fecha_inicio) || Boolean(s.fecha_fin) || (s.precio !== undefined && s.precio !== null && s.precio !== '')
+            );
+
+            if (hasPerSedeDiff) {
+                sedesObjs.forEach((sObj, sIdx) => {
+                    const sFechaIni = (sObj.fecha_inicio && /^\d{4}-\d{2}-\d{2}/.test(String(sObj.fecha_inicio)))
+                        ? String(sObj.fecha_inicio).slice(0, 10) : fechaInicio;
+                    const sFechaFin = (sObj.fecha_fin && /^\d{4}-\d{2}-\d{2}/.test(String(sObj.fecha_fin)))
+                        ? String(sObj.fecha_fin).slice(0, 10) : fFin;
+                    const sRealizado = Boolean(c.realizado) || Boolean(sObj.realizado);
+                    const sFirstH = (Array.isArray(sObj.horarios) && sObj.horarios[0]) ? sObj.horarios[0] : null;
+                    const sPrecioNum = (sObj.precio !== undefined && sObj.precio !== null && sObj.precio !== '' && Number(sObj.precio) > 0)
+                        ? Number(sObj.precio) : (Number(c.precio) || 0);
+                    const tituloConSede = (c.titulo || '').toLowerCase().includes(String(sObj.nombre).toLowerCase())
+                        ? c.titulo
+                        : `${c.titulo} · ${sObj.nombre}`;
+
+                    items.push({
+                        uid: `curso_${c.id}_sede_${sIdx}`,
+                        origen: 'curso',
+                        tipo: (c.categoria && c.categoria.toLowerCase().includes('taller')) ? 'taller' : 'inicio_curso',
+                        id: c.id,
+                        slug: c.slug || '',
+                        curso_id: c.id,
+                        realizado: sRealizado,
+                        titulo: tituloConSede,
+                        subtitulo: c.subtitulo || '',
+                        descripcion: c.descripcion || '',
+                        fecha_inicio: sFechaIni,
+                        fecha_inicio_clases: sObj.fecha_inicio ? sFechaIni : fClases,
+                        fecha_inicio_ventas: fVentas,
+                        fecha_fin: sFechaFin,
+                        hora_inicio: (sFirstH && sFirstH.horas) ? sFirstH.horas : (c.horario_clase || (atdEv ? atdEv.time : '')),
+                        dias_clase: (sFirstH && sFirstH.dias) ? sFirstH.dias : (c.dias_clase || ''),
+                        duracion_total: c.duracion_total || '',
+                        modalidad: c.modalidad || 'Presencial',
+                        sede: sObj.nombre,
+                        sedes_array: [sObj.nombre],
+                        horarios_sedes: parsedHs,
+                        profesor_nombre: c.profesor || 'Equipo Docente',
+                        precio: sPrecioNum ? `$${sPrecioNum.toLocaleString('es-CL')}` : 'Gratis / Consultar',
+                        tiene_matricula: Boolean(c.tiene_matricula),
+                        valor_matricula: Number(c.valor_matricula) || 0,
+                        cobra_matricula: Boolean(c.cobra_matricula),
+                        cupos_total: cupoTotal,
+                        cupos_ocupados: cuposOcupados,
+                        cupos_ocupados_manual: ocupadosManual,
+                        inscritos_web: inscritosWeb,
+                        cupos_libres: lleno ? 0 : cuposLibres,
+                        lleno: lleno,
+                        portada_url: c.portada_url || '',
+                        cta_texto: sRealizado ? 'Ver Programa (Realizado)' : 'Ver Programa e Inscribirme',
+                        cta_url: courseUrl,
+                        atendia_event_id: c.atendia_event_id || null,
+                        color: sRealizado ? '#64748B' : '#687A61',
+                        destacado: !sRealizado
+                    });
+                });
+            } else {
+                const onlySede = sedesObjs.length === 1 ? sedesObjs[0] : null;
+                const sFechaIni = (onlySede && onlySede.fecha_inicio && /^\d{4}-\d{2}-\d{2}/.test(String(onlySede.fecha_inicio)))
+                    ? String(onlySede.fecha_inicio).slice(0, 10) : fechaInicio;
+                const sFechaFin = (onlySede && onlySede.fecha_fin && /^\d{4}-\d{2}-\d{2}/.test(String(onlySede.fecha_fin)))
+                    ? String(onlySede.fecha_fin).slice(0, 10) : fFin;
+                const tieneOnline = parsedHs && Array.isArray(parsedHs.online) && parsedHs.online.length > 0;
+                const todasSedesRealizadas = sedesObjs.length > 0 && sedesObjs.every(s => Boolean(s.realizado)) && !tieneOnline;
+                const cursoRealizado = Boolean(c.realizado) || todasSedesRealizadas;
+
+                items.push({
+                    uid: `curso_${c.id}`,
+                    origen: 'curso',
+                    tipo: (c.categoria && c.categoria.toLowerCase().includes('taller')) ? 'taller' : 'inicio_curso',
+                    id: c.id,
+                    slug: c.slug || '',
+                    curso_id: c.id,
+                    realizado: cursoRealizado,
+                    titulo: c.titulo,
+                    subtitulo: c.subtitulo || '',
+                    descripcion: c.descripcion || '',
+                    fecha_inicio: sFechaIni,
+                    fecha_inicio_clases: (onlySede && onlySede.fecha_inicio) ? sFechaIni : fClases,
+                    fecha_inicio_ventas: fVentas,
+                    fecha_fin: sFechaFin,
+                    hora_inicio: c.horario_clase || (atdEv ? atdEv.time : ''),
+                    dias_clase: c.dias_clase || '',
+                    duracion_total: c.duracion_total || '',
+                    modalidad: c.modalidad || 'Online',
+                    sede: sedesList.join(', ') || (String(c.modalidad || '').includes('Online') ? 'Online' : ''),
+                    sedes_array: sedesList,
+                    horarios_sedes: parsedHs,
+                    profesor_nombre: c.profesor || 'Equipo Docente',
+                    precio: c.precio ? `$${Number(c.precio).toLocaleString('es-CL')}` : 'Gratis / Consultar',
+                    tiene_matricula: Boolean(c.tiene_matricula),
+                    valor_matricula: Number(c.valor_matricula) || 0,
+                    cobra_matricula: Boolean(c.cobra_matricula),
+                    cupos_total: cupoTotal,
+                    cupos_ocupados: cuposOcupados,
+                    cupos_ocupados_manual: ocupadosManual,
+                    inscritos_web: inscritosWeb,
+                    cupos_libres: lleno ? 0 : cuposLibres,
+                    lleno: lleno,
+                    portada_url: c.portada_url || '',
+                    cta_texto: cursoRealizado ? 'Ver Programa (Realizado)' : 'Ver Programa e Inscribirme',
+                    cta_url: courseUrl,
+                    atendia_event_id: c.atendia_event_id || null,
+                    color: cursoRealizado ? '#64748B' : '#687A61',
+                    destacado: !cursoRealizado
+                });
+            }
         });
 
         // B) Eventos manuales de calendario_eventos
