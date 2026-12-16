@@ -604,7 +604,7 @@
             const ventosasCardHtml = `
                 <div class="course-card">
                     <div class="c-image" style="cursor: pointer;" onclick="location.href='/ventosas-con-calor/'">
-                        <img src="/img/cursos/ventosas-con-calor.jpg" alt="Taller de Ventosas con Calor" loading="lazy" onerror="this.onerror=null;this.src='/ventosas-con-calor/img/hero.jpg'">
+                        <img src="/img/cursos/ventosas-con-calor.jpg" alt="Curso de Ventosas con Calor" loading="lazy" onerror="this.onerror=null;this.src='/ventosas-con-calor/img/hero.jpg'">
                     </div>
                     <div class="c-content">
                         <div class="c-meta" style="flex-wrap:wrap;gap:0.35rem">
@@ -614,7 +614,7 @@
                             </div>
                             <span style="font-size: 0.8rem; color: var(--color-text-light);"><i class="ph ph-chalkboard-teacher"></i> Carolina Castillo · Directora</span>
                         </div>
-                        <h3 style="cursor:pointer" onclick="location.href='/ventosas-con-calor/'">Taller de Ventosas con Calor · Presencial Calama</h3>
+                        <h3 style="cursor:pointer" onclick="location.href='/ventosas-con-calor/'">Curso de Ventosas con Calor · Presencial Calama</h3>
                         <div style="font-size:0.86rem;color:var(--color-primary);font-weight:600;margin-bottom:0.35rem;line-height:1.35">Formación teórico-práctica para integrar la ventosaterapia a la práctica corporal.</div>
                         <p>4 jornadas presenciales en Calama (espalda, extremidades, abdomen, lumbago, ciática y manejo seguro del fuego). Incluye manual de apoyo y certificado.</p>
                         <div style="font-size:0.8rem;color:var(--color-text-light);margin-top:0.5rem;display:flex;flex-direction:column;gap:0.4rem;">
@@ -852,7 +852,7 @@
                     grid.innerHTML += buildCourseCardHtml(curso);
                 });
 
-                // Si Taller de Ventosas con Calor no vino en el listado de la DB, asegurar su renderizado junto a los cursos activos
+                // Si Curso de Ventosas con Calor no vino en el listado de la DB, asegurar su renderizado junto a los cursos activos
                 const hasVentosas = cursos.some(c => (c.slug && c.slug.includes('ventosas')) || (c.titulo && c.titulo.toLowerCase().includes('ventosas')));
                 if (!hasVentosas) {
                     grid.innerHTML += ventosasCardHtml;
@@ -991,13 +991,13 @@
                 const res = await fetch('/api/calendario/publico');
                 const data = await res.json();
                 _pubCalItems = Array.isArray(data.items) ? data.items : [];
-                // Garantizar presencia de Taller de Ventosas con Calor en el calendario público
+                // Garantizar presencia de Curso de Ventosas con Calor en el calendario público
                 if (!_pubCalItems.some(it => (it.titulo && it.titulo.toLowerCase().includes('ventosas')) || (it.slug && it.slug.includes('ventosas')))) {
                     _pubCalItems.push({
                         id: 'ventosas-calor-2027',
-                        tipo: 'taller',
-                        titulo: 'Taller de Ventosas con Calor · Presencial Calama · Enero 2027',
-                        slug: 'taller-de-ventosas-con-calor',
+                        tipo: 'inicio_curso',
+                        titulo: 'Curso de Ventosas con Calor · Presencial Calama · Enero 2027',
+                        slug: 'curso-de-ventosas-con-calor',
                         url: '/ventosas-con-calor/',
                         fecha_inicio: '2027-01-11',
                         fecha_fin: '2027-01-18',

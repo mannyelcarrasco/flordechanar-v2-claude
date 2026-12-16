@@ -52,9 +52,9 @@
   - En `escuela.html` (`#calendario`): los cursos realizados aparecen al final de la vista Agenda con insignia gris `✓ Ya realizado` y diferenciación visual en la Grilla Mensual.
   - En `dashboard.html` y `detalle.html`: los cursos realizados se muestran al final de *Mis Cursos* y exhiben la insignia `✓ Ya realizado` / `Curso ya realizado` (además de corregir un cierre de template literal suelto en `dashboard.html`).
 
-### 🔥 Creación de la Landing Page Oficial y Registro del Taller de Ventosas con Calor (`public/ventosas-con-calor/`, `server.js`, `public/escuela.html`, `public/admin.html`, `public/curso-crear.html`, `.htaccess`)
+### 🔥 Creación de la Landing Page Oficial y Registro del Curso de Ventosas con Calor (`public/ventosas-con-calor/`, `server.js`, `public/escuela.html`, `public/admin.html`, `public/curso-crear.html`, `.htaccess`)
 - [x] **Extracción de Contenidos y Activos desde el PDF Oficial:**
-  - Se procesó íntegramente el documento oficial *"TALLER DE VENTOSAS CON CALOR — Formación teórico-práctica para integrar la ventosaterapia a la práctica corporal"*:
+  - Se procesó íntegramente el programa de *"CURSO DE VENTOSAS CON CALOR — Formación teórico-práctica para integrar la ventosaterapia a la práctica corporal"*:
     * **Fechas:** Enero 2027 — Lunes 11, Miércoles 13, Viernes 15 y Lunes 18 (4 jornadas teórico-prácticas).
     * **Horario:** A convenir con el grupo.
     * **Dirigido a:** Profesionales, estudiantes y exestudiantes de Masoterapia, así como personas con conocimientos previos en trabajo corporal.

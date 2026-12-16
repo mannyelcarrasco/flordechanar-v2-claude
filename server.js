@@ -61,6 +61,9 @@ app.use((req, res, next) => {
     if ((req.path.replace(/\/+$/, '').toLowerCase() === '/ventosas-con-calor' || req.path.replace(/\/+$/, '').toLowerCase() === '/ventosas') && !req.originalUrl.startsWith('/ventosas-con-calor/')) {
         return res.redirect(301, '/ventosas-con-calor/');
     }
+    if (req.path.replace(/\/+$/, '').toLowerCase() === '/curso/taller-de-ventosas-con-calor') {
+        return res.redirect(301, '/curso/curso-de-ventosas-con-calor');
+    }
     next();
 });
 
@@ -981,23 +984,23 @@ async function initDB() {
                         portada_url = VALUES(portada_url),
                         extracto = VALUES(extracto),
                         meta_desc = VALUES(meta_desc),
-                        contenido = IF(contenido LIKE '%$150.000%', VALUES(contenido), contenido)
+                        contenido = IF(contenido LIKE '%$150.000%' OR contenido LIKE '%Taller de Ventosas%', VALUES(contenido), contenido)
                 `, [
-                    'Taller de Ventosas con Calor · Presencial Calama · Enero 2027',
+                    'Curso de Ventosas con Calor · Presencial Calama · Enero 2027',
                     'ventosas-con-calor',
                     ventosasHtml,
                     'Formación teórico-práctica presencial en Sede Calama para integrar la ventosaterapia con calor a la Masoterapia. Dicta Carolina Castillo, Directora de la Escuela. 11, 13, 15 y 18 de Enero 2027.',
-                    'Taller de Ventosas con Calor en Sede Calama (Cobija #2019). Enero 2027 · $190.000 + Matrícula $30.000. Dicta Carolina Castillo, Directora de la Escuela Flor de Chañar.',
+                    'Curso de Ventosas con Calor en Sede Calama (Cobija #2019). Enero 2027 · $190.000 + Matrícula $30.000. Dicta Carolina Castillo, Directora de la Escuela Flor de Chañar.',
                     '/ventosas-con-calor/img/hero.jpg'
                 ]);
             }
 
-            // Auto-seed / sync Taller de Ventosas con Calor
+            // Auto-seed / sync Curso de Ventosas con Calor
             try {
                 const ventosasVentasMeta = {
                     landing_personalizada_url: '/ventosas-con-calor/',
                     programa_pdf_url: '/uploads/programa-ventosas-con-calor.pdf',
-                    programa_pdf_nombre: 'Taller de Ventosas con Calor - Sede Calama.pdf',
+                    programa_pdf_nombre: 'Curso de Ventosas con Calor - Sede Calama.pdf',
                     programa_pdf_btn_text: 'Descargar Programa Completo (PDF)',
                     matricula_config: {
                         tiene_matricula: true,
@@ -1008,7 +1011,7 @@ async function initDB() {
                         modo_inscripcion: 'formulario',
                         texto_boton: 'Inscribirme con Matrícula ($30.000)',
                         whatsapp_numero: '+56934225467',
-                        whatsapp_mensaje: 'Hola Flor de Chañar, quiero inscribirme con la matrícula de $30.000 en el Taller de Ventosas con Calor en Calama (Enero 2027).'
+                        whatsapp_mensaje: 'Hola Flor de Chañar, quiero inscribirme con la matrícula de $30.000 en el Curso de Ventosas con Calor en Calama (Enero 2027).'
                     }
                 };
                 const ventosasHorariosSedes = {
@@ -1017,7 +1020,7 @@ async function initDB() {
                         horarios: [{ dias: 'Lunes 11, Miércoles 13, Viernes 15 y Lunes 18 de Enero 2027', horas: 'Horario a convenir con el grupo' }]
                     }]
                 };
-                const [ventosasCursos] = await pool.query("SELECT id, precio FROM cursos WHERE slug = 'taller-de-ventosas-con-calor' OR titulo LIKE '%Ventosas%'");
+                const [ventosasCursos] = await pool.query("SELECT id, titulo, slug, precio, subtitulo FROM cursos WHERE slug IN ('curso-de-ventosas-con-calor', 'taller-de-ventosas-con-calor') OR titulo LIKE '%Ventosas%'");
                 if (!ventosasCursos.length) {
                     await pool.query(`
                         INSERT INTO cursos (
@@ -1026,8 +1029,8 @@ async function initDB() {
                             fecha_inicio_clases, fecha_fin_clases, cupos, cupos_ocupados, certificacion, ventas_meta, horarios_sedes
                         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'publicado', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?)
                     `, [
-                        'Taller de Ventosas con Calor · Presencial Calama · Enero 2027',
-                        'taller-de-ventosas-con-calor',
+                        'Curso de Ventosas con Calor · Presencial Calama · Enero 2027',
+                        'curso-de-ventosas-con-calor',
                         'Formación teórico-práctica en Sede Calama dictada por Carolina Castillo, Directora de la Escuela. Inscripción con matrícula de $30.000.',
                         'Entregar herramientas teóricas y prácticas para conocer y aplicar el trabajo con ventosas con calor en Sede Calama (Cobija #2019), incorporándolo de manera complementaria a la práctica de la Masoterapia y el trabajo corporal. Incluye manual de apoyo y certificado.',
                         190000,
@@ -1048,25 +1051,35 @@ async function initDB() {
                         JSON.stringify(ventosasVentasMeta),
                         JSON.stringify(ventosasHorariosSedes)
                     ]);
-                    console.log('✅ Taller de Ventosas con Calor (Sede Calama) auto-registrado en la base de datos.');
-                } else if (Number(ventosasCursos[0].precio) === 150000) {
-                    await pool.query(`
-                        UPDATE cursos
-                        SET titulo=?, subtitulo=?, descripcion=?, precio=190000, tiene_matricula=1, valor_matricula=30000, cobra_matricula=1,
-                            sede='Calama (Cobija #2019)', ventas_meta=?, horarios_sedes=?
-                        WHERE id=?
-                    `, [
-                        'Taller de Ventosas con Calor · Presencial Calama · Enero 2027',
-                        'Formación teórico-práctica en Sede Calama dictada por Carolina Castillo, Directora de la Escuela. Inscripción con matrícula de $30.000.',
-                        'Entregar herramientas teóricas y prácticas para conocer y aplicar el trabajo con ventosas con calor en Sede Calama (Cobija #2019), incorporándolo de manera complementaria a la práctica de la Masoterapia y el trabajo corporal. Incluye manual de apoyo y certificado.',
-                        JSON.stringify(ventosasVentasMeta),
-                        JSON.stringify(ventosasHorariosSedes),
-                        ventosasCursos[0].id
-                    ]);
-                    console.log('✅ Taller de Ventosas con Calor actualizado a $190.000 + Matrícula $30.000 (Sede Calama).');
+                    console.log('✅ Curso de Ventosas con Calor (Sede Calama) auto-registrado en la base de datos.');
+                } else {
+                    const vc = ventosasCursos[0];
+                    const needsSync = vc.slug === 'taller-de-ventosas-con-calor' ||
+                        Number(vc.precio) === 150000 ||
+                        (vc.titulo && /taller/i.test(vc.titulo)) ||
+                        (vc.subtitulo && /Reserva con abono/i.test(vc.subtitulo));
+                    if (needsSync) {
+                        const nuevoTitulo = (vc.titulo && !/taller/i.test(vc.titulo))
+                            ? vc.titulo
+                            : 'Curso de Ventosas con Calor · Presencial Calama · Enero 2027';
+                        await pool.query(`
+                            UPDATE cursos
+                            SET titulo=?, slug='curso-de-ventosas-con-calor', subtitulo=?, descripcion=?, precio=190000, tiene_matricula=1, valor_matricula=30000, cobra_matricula=1,
+                                sede='Calama (Cobija #2019)', ventas_meta=?, horarios_sedes=?
+                            WHERE id=?
+                        `, [
+                            nuevoTitulo,
+                            'Formación teórico-práctica en Sede Calama dictada por Carolina Castillo, Directora de la Escuela. Inscripción con matrícula de $30.000.',
+                            'Entregar herramientas teóricas y prácticas para conocer y aplicar el trabajo con ventosas con calor en Sede Calama (Cobija #2019), incorporándolo de manera complementaria a la práctica de la Masoterapia y el trabajo corporal. Incluye manual de apoyo y certificado.',
+                            JSON.stringify(ventosasVentasMeta),
+                            JSON.stringify(ventosasHorariosSedes),
+                            vc.id
+                        ]);
+                        console.log('✅ Curso de Ventosas con Calor actualizado (slug curso-de-ventosas-con-calor, $190.000 + Matrícula $30.000, Sede Calama).');
+                    }
                 }
             } catch (errVentosas) {
-                console.warn('Aviso verificando taller de ventosas:', errVentosas.message);
+                console.warn('Aviso verificando curso de ventosas:', errVentosas.message);
             }
 
             // Auto-generar slugs amigables para cursos existentes que no tengan
@@ -5612,7 +5625,7 @@ app.get(['/biomagnetismo-medico', '/biomagnetismo-medico/', '/biomagnetismo', '/
     res.sendFile(path.join(__dirname, 'public', 'biomagnetismo-medico', 'index.html'));
 });
 
-// Landing Taller de Ventosas con Calor - Enero 2027
+// Landing Curso de Ventosas con Calor - Enero 2027
 app.get(['/ventosas-con-calor', '/ventosas-con-calor/', '/ventosas', '/ventosas/'], (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'ventosas-con-calor', 'index.html'));
 });
